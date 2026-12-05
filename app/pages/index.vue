@@ -106,8 +106,8 @@ const inactiveBtnStyle = computed(() => isDark.value
 )
 
 // 실시간 방문자 수 및 누적 방문 카운터 (useVisitorStats 싱글톤 연동)
-const { stats } = useVisitorStats()
-const displayTotalViews = computed(() => stats.value?.totalViews ?? 0)
+const { stats, isLoaded } = useVisitorStats()
+const displayTotalViews = computed(() => stats.value?.totalViews ?? null)
 
 // 브라우저 마운트 완료 후 괘 애니메이션 시작 제어 (SSR 미리 동작 방지)
 const isAnimated = ref(false)
@@ -398,7 +398,7 @@ onMounted(() => {
       <footer v-reveal class="flex justify-end items-center pt-4 pb-2 border-t pg-border text-xs">
         <div class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full pg-card-inner border pg-border pg-text-muted shadow-2xs">
           <span class="w-1.5 h-1.5 rounded-full bg-amber-500/80"></span>
-          <span>누적 방문 <span class="font-bold pg-text-gold">{{ displayTotalViews.toLocaleString() }}</span>회</span>
+          <span>누적 방문 <span class="font-bold pg-text-gold">{{ isLoaded && displayTotalViews !== null ? displayTotalViews.toLocaleString() : '-' }}</span>회</span>
         </div>
       </footer>
 
