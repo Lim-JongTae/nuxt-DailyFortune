@@ -72,10 +72,11 @@ export default defineNuxtConfig({
       ]
     },
     workbox: {
-      navigateFallback: '/',
-      navigateFallbackAllowlist: [/^\/$/],
-      navigateFallbackDenylist: [/^\/api\//],
-      globPatterns: ['**/*.{js,css,html,png,svg,ico}']
+      cleanupOutdatedCaches: true,
+      clientsClaim: true,
+      skipWaiting: true,
+      navigateFallback: null,
+      globPatterns: ['**/*.{js,css,png,svg,ico}']
     },
     client: {
       installPrompt: true
