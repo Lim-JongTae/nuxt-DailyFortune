@@ -71,6 +71,22 @@ const dbFortuneCache = new Map<string, ZodiacDbApiResponse>()
 const activeDbFortune = ref<ZodiacDbApiResponse | null>(null)
 const isLoadingDetail = ref<boolean>(false)
 const loadErrorMessage = ref<string>('')
+// 출생연도별 아코디언 열림 상태 (디폴트: 모두 닫힘)
+const expandedYears = ref<number[]>([])
+
+const selectedZodiacMeta = computed(() => {
+  return allZodiacs.value.find(item => item.zodiac.id === selectedZodiacId.value)?.zodiac || null
+})
+
+const isYearExpanded = (year: number) => expandedYears.value.includes(year)
+
+const toggleYearAccordion = (year: number) => {
+  if (expandedYears.value.includes(year)) {
+    expandedYears.value = expandedYears.value.filter(y => y !== year)
+  } else {
+    expandedYears.value = [...expandedYears.value, year]
+  }
+}
 
 const allZodiacs = computed<ZodiacDailyFortune[]>(() => getAllZodiacDailySummaries(todayDateStr.value))
 
@@ -83,16 +99,21 @@ const todayHeaderLabel = computed(() => {
 const fetchZodiacDbFortune = async (signId: string) => {
   if (!import.meta.client) return
 
+  // 띠 변경 시 연도 아코디언은 항상 모두 닫힘 상태로 초기화
+  expandedYears.value = []
+
   const cacheKey = `${todayDateStr.value}:${signId}`
   const cached = dbFortuneCache.get(cacheKey)
   if (cached && cached.success) {
     activeDbFortune.value = cached
     loadErrorMessage.value = ''
+    isLoadingDetail.value = false
     return
   }
 
   isLoadingDetail.value = true
   loadErrorMessage.value = ''
+  activeDbFortune.value = null
   try {
     const res = await $fetch<ZodiacDbApiResponse>('/api/fortune/zodiac', {
       query: {
@@ -251,12 +272,23 @@ onMounted(() => {
 
     <!-- 상세 운세 영역 -->
     <div ref="detailSectionRef">
-      <!-- 로딩 상태 -->
+      <!-- 로딩 상태 (띠 전환 시에도 항상 표시) -->
       <div
-        v-if="isLoadingDetail && !activeDbFortune"
-        :class="['rounded-2xl border p-8 text-center text-sm', 'bg-amber-50/40 border-amber-200/80 text-slate-600', 'dark:bg-[#0D1224]/90 dark:border-amber-500/25 dark:text-slate-300']"
+        v-if="isLoadingDetail"
+        :class="['rounded-2xl border p-8 sm:p-10 flex flex-col items-center justify-center gap-3 text-center', 'bg-amber-50/40 border-amber-200/80 text-slate-700', 'dark:bg-[#0D1224]/90 dark:border-amber-500/25 dark:text-slate-200']"
       >
-        사주 DB에서 오늘의 띠별 운세를 조합하는 중입니다...
+        <div class="relative flex items-center justify-center w-12 h-12">
+          <span :class="['absolute inset-0 rounded-full border-2 border-t-transparent animate-spin', 'border-amber-500', 'dark:border-[#FFDE9E]']" />
+          <span class="text-xl">{{ selectedZodiacMeta?.emoji || '☯' }}</span>
+        </div>
+        <div class="space-y-1">
+          <p :class="['text-sm sm:text-base font-serif-kr font-bold', 'text-slate-900', 'dark:text-[#FFDE9E]']">
+            {{ selectedZodiacMeta ? `${selectedZodiacMeta.name}(${selectedZodiacMeta.branchHanja})` : '선택한 띠' }} 오늘의 운세를 불러오는 중입니다...
+          </p>
+          <p :class="['text-xs', 'text-slate-500', 'dark:text-slate-400']">
+            정통 사주 DB의 60갑자·십신 자료를 조합하고 있습니다.
+          </p>
+        </div>
       </div>
 
       <!-- DB 조회 실패 / 자료 없음 상태 -->
@@ -368,60 +400,84 @@ onMounted(() => {
           </div>
         </div>
 
-        <!-- 출생연도별 오늘의 운세 (만 18세 이상, 2007년생까지) -->
+        <!-- 출생연도별 오늘의 운세 아코디언 (만 18세 이상, 디폴트 모두 닫힘) -->
         <div v-if="activeDbFortune.yearFortunes && activeDbFortune.yearFortunes.length > 0">
           <div class="flex items-center justify-between mb-3">
             <h4 :class="['text-sm sm:text-base font-bold font-serif-kr flex items-center gap-1.5', 'text-slate-900', 'dark:text-amber-200']">
               <span>📅</span>
               <span>{{ activeDbFortune.zodiac.name }} 출생연도별 상세 운세</span>
             </h4>
-            <span :class="['text-[11px]', 'text-slate-500', 'dark:text-slate-400']">만 18세 이상 · DB 60갑자 조합</span>
+            <span :class="['text-[11px]', 'text-slate-500', 'dark:text-slate-400']">연도를 클릭해 펼쳐보세요</span>
           </div>
 
-          <div class="space-y-3">
+          <div class="space-y-2.5">
             <article
               v-for="yf in activeDbFortune.yearFortunes"
               :key="yf.year"
               :class="[
-                'p-4 rounded-xl border transition-colors',
+                'rounded-xl border transition-colors overflow-hidden',
                 'bg-white border-slate-200/90 hover:border-amber-300',
                 'dark:bg-[#151B33] dark:border-slate-800 dark:hover:border-amber-500/40'
               ]"
             >
-              <div class="flex flex-wrap items-center justify-between gap-2 mb-2.5">
-                <div class="flex flex-wrap items-center gap-2">
-                  <span :class="['px-2.5 py-0.5 rounded-lg text-xs sm:text-sm font-bold', 'bg-amber-100 text-amber-900', 'dark:bg-amber-500/20 dark:text-amber-200']">
+              <!-- 아코디언 헤더 버튼 -->
+              <button
+                type="button"
+                @click="toggleYearAccordion(yf.year)"
+                :aria-expanded="isYearExpanded(yf.year)"
+                :class="[
+                  'w-full px-4 py-3.5 flex items-center justify-between gap-2 text-left cursor-pointer transition-colors',
+                  isYearExpanded(yf.year) ? 'bg-amber-50/60' : 'hover:bg-slate-50/80',
+                  isYearExpanded(yf.year) ? 'dark:bg-[#1B2342]' : 'dark:hover:bg-[#19203B]'
+                ]"
+              >
+                <div class="flex flex-wrap items-center gap-2 min-w-0">
+                  <span :class="['px-2.5 py-0.5 rounded-lg text-xs sm:text-sm font-bold shrink-0', 'bg-amber-100 text-amber-900', 'dark:bg-amber-500/20 dark:text-amber-200']">
                     {{ yf.year }}년생
                   </span>
-                  <span :class="['text-xs font-semibold', 'text-slate-600', 'dark:text-slate-300']">
+                  <span :class="['text-xs font-semibold shrink-0', 'text-slate-600', 'dark:text-slate-300']">
                     {{ yf.ganzhi }}({{ yf.ganzhiHanja }})
                   </span>
-                  <span v-if="yf.twelveStar" :class="['text-[11px] px-2 py-0.5 rounded-md border', 'bg-slate-50 border-slate-200 text-slate-600', 'dark:bg-[#1B2340] dark:border-slate-700 dark:text-slate-300']">
+                  <span v-if="yf.twelveStar" :class="['text-[11px] px-2 py-0.5 rounded-md border shrink-0', 'bg-slate-50 border-slate-200 text-slate-600', 'dark:bg-[#1B2340] dark:border-slate-700 dark:text-slate-300']">
                     12운성 · {{ yf.twelveStar }}
                   </span>
+                  <span :class="['text-[11px] font-semibold px-2 py-0.5 rounded-full border shrink-0', 'bg-amber-50 border-amber-200 text-amber-800', 'dark:bg-amber-500/15 dark:border-amber-400/30 dark:text-amber-300']">
+                    오늘 십신: {{ yf.shipsin }}
+                  </span>
                 </div>
-                <span :class="['text-[11px] font-semibold px-2.5 py-0.5 rounded-full border', 'bg-amber-50 border-amber-200 text-amber-800', 'dark:bg-amber-500/15 dark:border-amber-400/30 dark:text-amber-300']">
-                  오늘 십신: {{ yf.shipsin }}
-                </span>
-              </div>
+                <UIcon
+                  name="i-heroicons-chevron-down"
+                  :class="[
+                    'w-4 h-4 shrink-0 transition-transform duration-200',
+                    isYearExpanded(yf.year) ? 'rotate-180 text-amber-700' : 'text-slate-400',
+                    isYearExpanded(yf.year) ? 'dark:text-[#FFDE9E]' : 'dark:text-slate-500'
+                  ]"
+                />
+              </button>
 
-              <p :class="['text-xs sm:text-sm leading-relaxed mb-3', 'text-slate-800', 'dark:text-slate-200']">
-                {{ yf.summary }}
-              </p>
+              <!-- 아코디언 펼쳐지는 상세 본문 -->
+              <div
+                v-if="isYearExpanded(yf.year)"
+                :class="['px-4 pb-4 pt-3 border-t', 'border-slate-100', 'dark:border-slate-800']"
+              >
+                <p :class="['text-xs sm:text-sm leading-relaxed mb-3', 'text-slate-800', 'dark:text-slate-200']">
+                  {{ yf.summary }}
+                </p>
 
-              <!-- 연도별 재물 / 건강 / 일 세분화 -->
-              <div :class="['grid grid-cols-1 md:grid-cols-3 gap-2.5 pt-2.5 border-t text-xs', 'border-slate-100', 'dark:border-slate-800']">
-                <div :class="['p-2.5 rounded-lg', 'bg-amber-50/50 text-slate-700', 'dark:bg-[#10162B] dark:text-slate-300']">
-                  <div :class="['font-bold mb-1', 'text-amber-800', 'dark:text-amber-300']">💰 재물운</div>
-                  <p class="leading-relaxed">{{ yf.wealth }}</p>
-                </div>
-                <div :class="['p-2.5 rounded-lg', 'bg-emerald-50/50 text-slate-700', 'dark:bg-[#10162B] dark:text-slate-300']">
-                  <div :class="['font-bold mb-1', 'text-emerald-800', 'dark:text-emerald-300']">🌿 건강운</div>
-                  <p class="leading-relaxed">{{ yf.health }}</p>
-                </div>
-                <div :class="['p-2.5 rounded-lg', 'bg-sky-50/50 text-slate-700', 'dark:bg-[#10162B] dark:text-slate-300']">
-                  <div :class="['font-bold mb-1', 'text-sky-800', 'dark:text-sky-300']">💼 일·직업운</div>
-                  <p class="leading-relaxed">{{ yf.workAndRelation }}</p>
+                <!-- 연도별 재물 / 건강 / 일 세분화 -->
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-2.5 text-xs">
+                  <div :class="['p-2.5 rounded-lg', 'bg-amber-50/50 text-slate-700', 'dark:bg-[#10162B] dark:text-slate-300']">
+                    <div :class="['font-bold mb-1', 'text-amber-800', 'dark:text-amber-300']">💰 재물운</div>
+                    <p class="leading-relaxed">{{ yf.wealth }}</p>
+                  </div>
+                  <div :class="['p-2.5 rounded-lg', 'bg-emerald-50/50 text-slate-700', 'dark:bg-[#10162B] dark:text-slate-300']">
+                    <div :class="['font-bold mb-1', 'text-emerald-800', 'dark:text-emerald-300']">🌿 건강운</div>
+                    <p class="leading-relaxed">{{ yf.health }}</p>
+                  </div>
+                  <div :class="['p-2.5 rounded-lg', 'bg-sky-50/50 text-slate-700', 'dark:bg-[#10162B] dark:text-slate-300']">
+                    <div :class="['font-bold mb-1', 'text-sky-800', 'dark:text-sky-300']">💼 일·직업운</div>
+                    <p class="leading-relaxed">{{ yf.workAndRelation }}</p>
+                  </div>
                 </div>
               </div>
             </article>
