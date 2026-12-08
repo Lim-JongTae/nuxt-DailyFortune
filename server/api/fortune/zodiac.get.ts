@@ -13,8 +13,23 @@ import {
   getYearGanzhi
 } from '../../../app/utils/zodiacFortune'
 
-// 만 18세 미만 표시 금지 기준 (2008년생 이후 출생자 제외)
-const MAX_ALLOWED_BIRTH_YEAR_CAP = 2007
+// 만 18세 미만 제외 기준 오프셋 (매년 자동 갱신: 예 2026년 -> 2007년생까지, 2027년 -> 2008년생까지)
+const ADULT_AGE_YEAR_OFFSET = 19
+
+/**
+ * 특정 지지(branchIdx)에 대해 현재 연도 기준 만 18세 이상(maxAllowedYear 이하)
+ * 최근 count개 세대 출생연도를 동적으로 산출합니다.
+ */
+function getAdultBirthYearsForBranch(branchIdx: number, currentYear: number, count = 5): number[] {
+  const maxAllowedYear = currentYear - ADULT_AGE_YEAR_OFFSET
+  const diff = (((maxAllowedYear - 4) - branchIdx) % 12 + 12) % 12
+  const latestYear = maxAllowedYear - diff
+  const years: number[] = []
+  for (let i = count - 1; i >= 0; i--) {
+    years.push(latestYear - i * 12)
+  }
+  return years
+}
 
 // 십신별 오늘의 재물/건강/일/대인 운세 조합 포인트
 const SHIPSIN_DAILY_MODIFIER: Record<string, {
@@ -103,11 +118,9 @@ export default defineEventHandler(async (event) => {
   const todayDateStr = dateParam && /^\d{4}-\d{2}-\d{2}$/.test(dateParam)
     ? dateParam
     : getKstTodayDateString()
-  const currentKstYear = Number(todayDateStr.split('-')[0]) || 2026
-  // 만 18세 미만(2008년생 이후) 엄격 제외
-  const maxAllowedYear = Math.min(MAX_ALLOWED_BIRTH_YEAR_CAP, currentKstYear - 18)
-
-  const adultYears = zodiac.years.filter(year => year <= maxAllowedYear)
+  const currentKstYear = Number(todayDateStr.split('-')[0]) || new Date().getFullYear()
+  // 현재 연도 기준 만 18세 미만 제외 수식 적용 (매년 자동 1년씩 증가)
+  const adultYears = getAdultBirthYearsForBranch(zodiac.branchIdx, currentKstYear, 5)
   const todayGanzhi = getGanzhiOfDay(todayDateStr)
   const yearGanzhiList = adultYears.map(year => ({
     year,

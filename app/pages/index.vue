@@ -233,6 +233,45 @@ onMounted(() => {
         </div>
       </section>
 
+      <!-- 1-1. 오늘의 띠별 운세 원클릭 진입 버튼 (사주·주역·궁합 탭 바로 위) -->
+      <div class="max-w-2xl mx-auto w-full">
+        <NuxtLink
+          to="/zodiac"
+          :class="[
+            'group relative flex items-center justify-between gap-3 sm:gap-4 w-full px-4 sm:px-6 py-3.5 sm:py-4 rounded-2xl border-2 transition-all duration-300 shadow-md hover:shadow-lg hover:-translate-y-0.5 overflow-hidden',
+            'bg-linear-to-r from-amber-50 via-yellow-50/90 to-orange-50/80 border-amber-400/80 hover:border-amber-500',
+            'dark:from-[#1B2242] dark:via-[#22294D] dark:to-[#1B2242] dark:border-[#FFDE9E]/50 dark:hover:border-[#FFDE9E]'
+          ]"
+        >
+          <div class="flex items-center gap-3 sm:gap-4 min-w-0">
+            <div :class="['w-10 h-10 sm:w-12 sm:h-12 rounded-xl flex items-center justify-center text-xl sm:text-2xl border shrink-0 shadow-xs transition-transform duration-300 group-hover:scale-110', 'bg-white border-amber-300', 'dark:bg-[#11162C] dark:border-[#FFDE9E]/40']">
+              🐾
+            </div>
+            <div class="min-w-0 text-left">
+              <div class="flex flex-wrap items-center gap-1.5 mb-0.5">
+                <span :class="['text-[10px] sm:text-[11px] font-bold px-2 py-0.5 rounded-full border leading-none', 'bg-amber-500/15 text-amber-800 border-amber-400/50', 'dark:bg-[#FFDE9E]/15 dark:text-[#FFDE9E] dark:border-[#FFDE9E]/40']">
+                  생년월일 입력 없음
+                </span>
+                <span :class="['text-[10px] sm:text-[11px] font-semibold', 'text-amber-700', 'dark:text-amber-300/90']">
+                  12지신 · 출생연도별
+                </span>
+              </div>
+              <div :class="['text-sm sm:text-base font-serif-kr font-bold tracking-tight truncate', 'text-slate-900', 'dark:text-[#FFDE9E]']">
+                오늘의 띠별 운세 바로 보기
+              </div>
+              <p :class="['text-[11px] sm:text-xs truncate', 'text-slate-600', 'dark:text-slate-300']">
+                내 띠만 클릭하면 재물·건강·일운을 즉시 확인합니다
+              </p>
+            </div>
+          </div>
+
+          <div :class="['shrink-0 inline-flex items-center gap-1 px-3 sm:px-4 py-2 rounded-xl text-xs sm:text-sm font-bold shadow-xs transition-all duration-200 group-hover:translate-x-0.5', 'bg-amber-600 text-white group-hover:bg-amber-700', 'dark:bg-[#FFDE9E] dark:text-[#0F1226] dark:group-hover:bg-amber-200']">
+            <span>보기</span>
+            <UIcon name="i-heroicons-arrow-right" class="w-4 h-4" />
+          </div>
+        </NuxtLink>
+      </div>
+
       <!-- 2. THREE-WAY TAB BUTTONS (guide/index 방식) -->
       <section v-reveal class="space-y-6">
         <div class="flex gap-1.5 sm:gap-4 max-w-2xl mx-auto w-full">
@@ -324,14 +363,11 @@ onMounted(() => {
         </div>
       </section>
 
-      <!-- 3-1. 12지신 오늘의 띠별 운세 바둑판 (생년월일 입력 없이 원클릭 · AI 미사용 내부 사주 엔진) -->
-      <ZodiacFortuneGrid />
-
       <!-- 4. REPUTABLE EDITORIAL ARTICLES: 추천 정통 역학 칼럼 섹션 (AdSense 고품질 텍스트 미디어 보강) -->
       <section v-reveal class="space-y-6">
         <div class="flex items-center justify-between pb-2 border-b pg-border">
           <div class="flex items-center gap-2">
-            <UIcon name="i-heroicons-document-text" class="w-5 h-5 text-amber-600 dark:text-[#FFDE9E]" />
+            <UIcon name="i-heroicons-document-text" :class="['w-5 h-5', 'text-amber-600', 'dark:text-[#FFDE9E]']" />
             <h3 :class="['text-base sm:text-xl font-bold font-serif-kr', 'text-slate-900', 'dark:text-[#FFDE9E]']">
               천명(天命) 추천 역학 칼럼 & 처세 매거진
             </h3>
@@ -372,7 +408,7 @@ onMounted(() => {
               </p>
             </div>
             <div class="pt-3 border-t pg-border flex items-center justify-between text-xs">
-              <span class="text-slate-400 dark:text-slate-500">{{ art.date }}</span>
+              <span :class="['text-slate-400', 'dark:text-slate-500']">{{ art.date }}</span>
               <NuxtLink
                 :to="`/articles/${art.slug}`"
                 :class="['font-bold flex items-center gap-0.5 hover:underline', 'text-amber-700', 'dark:text-amber-400']"

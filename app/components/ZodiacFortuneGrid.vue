@@ -194,15 +194,15 @@ onMounted(() => {
       </div>
       <div class="shrink-0">
         <NuxtLink
-          to="/zodiac"
+          to="/"
           :class="[
             'inline-flex items-center gap-1 text-xs font-bold px-3 py-1.5 rounded-full border transition-colors',
             'bg-amber-50 border-amber-200 text-amber-800 hover:bg-amber-100',
             'dark:bg-[#1B2240] dark:border-amber-500/30 dark:text-amber-300 dark:hover:bg-[#232C52]'
           ]"
         >
-          <span>띠별 운세 전체 보기</span>
-          <UIcon name="i-heroicons-arrow-right" class="w-3.5 h-3.5" />
+          <UIcon name="i-heroicons-arrow-left" class="w-3.5 h-3.5" />
+          <span>메인으로 돌아가기</span>
         </NuxtLink>
       </div>
     </div>

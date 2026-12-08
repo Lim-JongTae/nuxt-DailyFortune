@@ -59,7 +59,6 @@ onUnmounted(() => {
 })
 
 const navLinks = [
-  { to: '/zodiac', label: '띠별 운세' },
   { to: '/saju', label: '오늘의 사주' },
   { to: '/iching', label: '오늘의 주역' },
   { to: '/match', label: '사주 궁합' },
