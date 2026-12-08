@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref, computed, onMounted } from 'vue'
+import { ref, computed, onMounted, nextTick } from 'vue'
 import { getKstTodayDateString } from '~/utils/saju'
 import {
   getAllZodiacDailySummaries,
@@ -154,7 +154,9 @@ const selectZodiac = (id: string, shouldScroll = false) => {
     }
     fetchZodiacDbFortune(id)
     if (shouldScroll && detailSectionRef.value) {
-      detailSectionRef.value.scrollIntoView({ behavior: 'smooth', block: 'nearest' })
+      nextTick(() => {
+        detailSectionRef.value?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+      })
     }
   }
 }
@@ -270,8 +272,8 @@ onMounted(() => {
       </button>
     </div>
 
-    <!-- 상세 운세 영역 -->
-    <div ref="detailSectionRef">
+    <!-- 상세 운세 영역 (상단 고정 헤더에 가리지 않도록 scroll-mt 여백 확보) -->
+    <div ref="detailSectionRef" class="scroll-mt-24 sm:scroll-mt-28">
       <!-- 로딩 상태 (띠 전환 시에도 항상 표시) -->
       <div
         v-if="isLoadingDetail"
