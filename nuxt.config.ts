@@ -165,6 +165,10 @@ export default defineNuxtConfig({
         images: [{ loc: 'https://sajuapp.co.kr/seo-1-edut.webp', title: '일일운세 ✦ 天命 사이트 소개 이미지' }]
       },
       {
+        loc: '/zodiac',
+        images: [{ loc: 'https://sajuapp.co.kr/seo-1-edut.webp', title: '오늘의 12띠별 운세 및 출생연도별 사주 풀이' }]
+      },
+      {
         loc: '/saju',
         images: [{ loc: 'https://sajuapp.co.kr/seo-1-edut.webp', title: '오늘의 사주명리학 운세 대표 이미지' }]
       },
@@ -270,6 +274,7 @@ export default defineNuxtConfig({
       routes: [
         '/',
         '/about',
+        '/zodiac',
         '/saju',
         '/iching',
         '/match',

@@ -1,0 +1,280 @@
+<script setup lang="ts">
+import { ref, computed, onMounted } from 'vue'
+import { getKstTodayDateString } from '~/utils/saju'
+import {
+  getAllZodiacDailySummaries,
+  calculateZodiacDailyFortune,
+  type ZodiacDailyFortune
+} from '~/utils/zodiacFortune'
+
+const STORAGE_KEY = 'sajuapp_selected_zodiac_id'
+
+// KST 오늘 날짜를 반응형 상태로 관리 (자정 경과 및 클라이언트 마운트 시 자동 동기화)
+const todayDateStr = ref<string>(getKstTodayDateString())
+const selectedZodiacId = ref<string>('rat')
+const detailSectionRef = ref<HTMLElement | null>(null)
+
+const allZodiacs = computed<ZodiacDailyFortune[]>(() => getAllZodiacDailySummaries(todayDateStr.value))
+
+const selectedFortune = computed<ZodiacDailyFortune | null>(() => {
+  return calculateZodiacDailyFortune(selectedZodiacId.value, todayDateStr.value)
+})
+
+const todayHeaderLabel = computed(() => {
+  const parts = todayDateStr.value.split('-')
+  if (parts.length !== 3) return todayDateStr.value
+  return `${parts[0]}년 ${Number(parts[1])}월 ${Number(parts[2])}일`
+})
+
+const selectZodiac = (id: string, shouldScroll = false) => {
+  selectedZodiacId.value = id
+  if (import.meta.client) {
+    try {
+      localStorage.setItem(STORAGE_KEY, id)
+    } catch {
+      // Ignore storage quota errors
+    }
+    if (shouldScroll && detailSectionRef.value) {
+      detailSectionRef.value.scrollIntoView({ behavior: 'smooth', block: 'nearest' })
+    }
+  }
+}
+
+const getGradeBadgeClasses = (grade: ZodiacDailyFortune['grade']) => {
+  if (grade === '대길') {
+    return ['bg-amber-500/15 text-amber-800 border-amber-400/50', 'dark:bg-amber-400/15 dark:text-amber-300 dark:border-amber-400/40']
+  }
+  if (grade === '길') {
+    return ['bg-emerald-500/15 text-emerald-800 border-emerald-400/50', 'dark:bg-emerald-400/15 dark:text-emerald-300 dark:border-emerald-400/40']
+  }
+  if (grade === '평온') {
+    return ['bg-sky-500/15 text-sky-800 border-sky-400/50', 'dark:bg-sky-400/15 dark:text-sky-300 dark:border-sky-400/40']
+  }
+  return ['bg-rose-500/15 text-rose-800 border-rose-400/50', 'dark:bg-rose-400/15 dark:text-rose-300 dark:border-rose-400/40']
+}
+
+onMounted(() => {
+  // 클라이언트 실제 KST 날짜 동기화
+  todayDateStr.value = getKstTodayDateString()
+
+  try {
+    const saved = localStorage.getItem(STORAGE_KEY)
+    if (saved && allZodiacs.value.some(item => item.zodiac.id === saved)) {
+      selectedZodiacId.value = saved
+    }
+  } catch {
+    // Ignore storage access errors
+  }
+})
+</script>
+
+<template>
+  <section
+    aria-label="오늘의 12띠별 운세 바둑판"
+    :class="[
+      'rounded-3xl border p-5 sm:p-7 lg:p-8 shadow-sm transition-colors',
+      'bg-white/95 border-amber-200/80',
+      'dark:bg-[#11162B]/95 dark:border-[#FFDE9E]/20'
+    ]"
+  >
+    <!-- 상단 타이틀 영역 -->
+    <div :class="['flex flex-col sm:flex-row sm:items-end justify-between gap-3 pb-5 mb-6 border-b', 'border-amber-200/60', 'dark:border-slate-800']">
+      <div>
+        <div class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold border pg-border mb-2.5" :class="['bg-amber-500/10 text-amber-800', 'dark:bg-amber-400/10 dark:text-amber-300']">
+          <span>🐾</span>
+          <span>생년월일 입력 없이 원클릭 · 매일 자동 갱신</span>
+        </div>
+        <h2 :class="['text-xl sm:text-2xl font-serif-kr font-bold tracking-tight', 'text-slate-900', 'dark:text-[#FFDE9E]']">
+          오늘의 띠별 운세 (12지신 바둑판)
+        </h2>
+        <p :class="['mt-1.5 text-xs sm:text-sm', 'text-slate-600', 'dark:text-slate-300']">
+          내 띠를 클릭하면 <strong>{{ todayHeaderLabel }}</strong>
+          <span v-if="selectedFortune"> ({{ selectedFortune.todayGanzhi.fullName }}일진)</span>
+          기준 <strong>출생연도별 맞춤 운세</strong>를 바로 확인하실 수 있습니다.
+        </p>
+      </div>
+      <div class="shrink-0">
+        <NuxtLink
+          to="/zodiac"
+          :class="[
+            'inline-flex items-center gap-1 text-xs font-bold px-3 py-1.5 rounded-full border transition-colors',
+            'bg-amber-50 border-amber-200 text-amber-800 hover:bg-amber-100',
+            'dark:bg-[#1B2240] dark:border-amber-500/30 dark:text-amber-300 dark:hover:bg-[#232C52]'
+          ]"
+        >
+          <span>띠별 운세 전체 보기</span>
+          <UIcon name="i-heroicons-arrow-right" class="w-3.5 h-3.5" />
+        </NuxtLink>
+      </div>
+    </div>
+
+    <!-- 12지신 바둑판 그리드 (모바일 3x4, 데스크톱 4x3) -->
+    <div class="grid grid-cols-3 sm:grid-cols-4 gap-2.5 sm:gap-3.5 mb-7" role="tablist" aria-label="12지신 띠 선택">
+      <button
+        v-for="item in allZodiacs"
+        :key="item.zodiac.id"
+        type="button"
+        role="tab"
+        :aria-selected="selectedZodiacId === item.zodiac.id"
+        @click="selectZodiac(item.zodiac.id, true)"
+        :class="[
+          'relative flex flex-col items-center justify-center p-3 sm:p-4 rounded-2xl border text-center transition-all duration-200 cursor-pointer group',
+          selectedZodiacId === item.zodiac.id
+            ? 'bg-amber-50 border-amber-500 ring-2 ring-amber-400/40 shadow-md -translate-y-0.5'
+            : 'bg-slate-50/80 border-slate-200 hover:bg-amber-50/40 hover:border-amber-300',
+          selectedZodiacId === item.zodiac.id
+            ? 'dark:bg-[#21294D] dark:border-[#FFDE9E] dark:ring-[#FFDE9E]/30'
+            : 'dark:bg-[#161C36] dark:border-slate-800 dark:hover:bg-[#1C2445] dark:hover:border-amber-500/40'
+        ]"
+      >
+        <!-- 우상단 기운 등급 배지 -->
+        <span
+          class="absolute top-2 right-2 px-1.5 py-0.5 rounded-md text-[10px] font-bold border leading-none"
+          :class="getGradeBadgeClasses(item.grade)"
+        >
+          {{ item.grade }}
+        </span>
+
+        <!-- 동물 이모지 -->
+        <span class="text-2xl sm:text-3xl mb-1.5 transition-transform duration-200 group-hover:scale-110" aria-hidden="true">
+          {{ item.zodiac.emoji }}
+        </span>
+
+        <!-- 띠 이름 & 한자 -->
+        <div :class="['text-xs sm:text-sm font-bold font-serif-kr', 'text-slate-900', 'dark:text-slate-100']">
+          {{ item.zodiac.name }}
+        </div>
+        <div :class="['text-[10px] sm:text-[11px] mt-0.5', 'text-slate-500', 'dark:text-slate-400']">
+          {{ item.zodiac.branchHanja }} · {{ item.zodiac.elementLabel }}
+        </div>
+      </button>
+    </div>
+
+    <!-- 선택된 띠 오늘의 총운 + 출생연도별 운세 상세 영역 -->
+    <div
+      v-if="selectedFortune"
+      ref="detailSectionRef"
+      :class="[
+        'rounded-2xl border p-4 sm:p-6 transition-all',
+        'bg-amber-50/40 border-amber-200/80',
+        'dark:bg-[#0D1224]/90 dark:border-amber-500/25'
+      ]"
+    >
+      <!-- 총운 헤더 -->
+      <div :class="['flex flex-col md:flex-row md:items-center justify-between gap-4 pb-5 mb-5 border-b', 'border-amber-200/70', 'dark:border-slate-800']">
+        <div class="flex items-start sm:items-center gap-3.5">
+          <div :class="['w-12 h-12 sm:w-14 sm:h-14 rounded-2xl flex items-center justify-center text-3xl border shrink-0 shadow-xs', 'bg-white border-amber-200', 'dark:bg-[#171E3A] dark:border-amber-500/30']">
+            {{ selectedFortune.zodiac.emoji }}
+          </div>
+          <div>
+            <div class="flex flex-wrap items-center gap-2 mb-1">
+              <h3 :class="['text-lg sm:text-xl font-serif-kr font-bold', 'text-slate-900', 'dark:text-[#FFDE9E]']">
+                {{ selectedFortune.zodiac.name }}({{ selectedFortune.zodiac.branchHanja }}) 오늘의 운세
+              </h3>
+              <span
+                class="px-2 py-0.5 rounded-full text-xs font-bold border"
+                :class="getGradeBadgeClasses(selectedFortune.grade)"
+              >
+                {{ selectedFortune.grade }} · {{ selectedFortune.score }}점
+              </span>
+            </div>
+            <p :class="['text-xs sm:text-sm font-medium', 'text-amber-800', 'dark:text-amber-300']">
+              오늘 일진 {{ selectedFortune.todayGanzhi.fullName }}일 · {{ selectedFortune.relationLabel }}
+            </p>
+          </div>
+        </div>
+
+        <!-- 행운 포인트 3종 -->
+        <div class="flex flex-wrap gap-2 text-xs">
+          <div :class="['px-3 py-1.5 rounded-xl border', 'bg-white border-amber-200/80 text-slate-700', 'dark:bg-[#161D38] dark:border-slate-700 dark:text-slate-200']">
+            <span class="opacity-70 mr-1">행운색</span>
+            <strong>{{ selectedFortune.luckyColor }}</strong>
+          </div>
+          <div :class="['px-3 py-1.5 rounded-xl border', 'bg-white border-amber-200/80 text-slate-700', 'dark:bg-[#161D38] dark:border-slate-700 dark:text-slate-200']">
+            <span class="opacity-70 mr-1">길방위</span>
+            <strong>{{ selectedFortune.luckyDirection }}</strong>
+          </div>
+          <div :class="['px-3 py-1.5 rounded-xl border', 'bg-white border-amber-200/80 text-slate-700', 'dark:bg-[#161D38] dark:border-slate-700 dark:text-slate-200']">
+            <span class="opacity-70 mr-1">행운수</span>
+            <strong>{{ selectedFortune.luckyNumbers }}</strong>
+          </div>
+        </div>
+      </div>
+
+      <!-- 오늘의 총운 해설 & 주의 포인트 -->
+      <div class="space-y-3 mb-6">
+        <p :class="['text-sm sm:text-[15px] leading-relaxed', 'text-slate-800', 'dark:text-slate-200']">
+          {{ selectedFortune.summary }}
+        </p>
+        <div :class="['flex items-start gap-2 px-3.5 py-2.5 rounded-xl border text-xs sm:text-sm', 'bg-white/90 border-amber-200/70 text-slate-700', 'dark:bg-[#151C36] dark:border-slate-700/80 dark:text-slate-300']">
+          <span class="shrink-0 mt-0.5">💡</span>
+          <span><strong>오늘의 처세 팁:</strong> {{ selectedFortune.caution }}</span>
+        </div>
+      </div>
+
+      <!-- 출생연도별 오늘의 운세 (5개 세대) -->
+      <div>
+        <div class="flex items-center justify-between mb-3">
+          <h4 :class="['text-sm sm:text-base font-bold font-serif-kr flex items-center gap-1.5', 'text-slate-900', 'dark:text-amber-200']">
+            <span>📅</span>
+            <span>{{ selectedFortune.zodiac.name }} 출생연도별 오늘의 운세</span>
+          </h4>
+          <span :class="['text-[11px]', 'text-slate-500', 'dark:text-slate-400']">정통 명리 십신(十神) 풀이</span>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+          <article
+            v-for="yf in selectedFortune.yearFortunes"
+            :key="yf.year"
+            :class="[
+              'p-4 rounded-xl border transition-colors',
+              'bg-white border-slate-200/90 hover:border-amber-300',
+              'dark:bg-[#151B33] dark:border-slate-800 dark:hover:border-amber-500/40'
+            ]"
+          >
+            <div class="flex items-center justify-between gap-2 mb-2">
+              <div class="flex items-center gap-2">
+                <span :class="['px-2.5 py-0.5 rounded-lg text-xs sm:text-sm font-bold', 'bg-amber-100 text-amber-900', 'dark:bg-amber-500/20 dark:text-amber-200']">
+                  {{ yf.year }}년생
+                </span>
+                <span :class="['text-xs font-medium', 'text-slate-500', 'dark:text-slate-400']">
+                  {{ yf.ganzhi }}({{ yf.ganzhiHanja }})
+                </span>
+              </div>
+              <span :class="['text-[11px] font-semibold px-2 py-0.5 rounded-full border', 'bg-slate-50 border-slate-200 text-slate-600', 'dark:bg-[#1E2646] dark:border-slate-700 dark:text-slate-300']">
+                {{ yf.keyword }}
+              </span>
+            </div>
+            <p :class="['text-xs sm:text-sm leading-relaxed', 'text-slate-700', 'dark:text-slate-300']">
+              {{ yf.message }}
+            </p>
+          </article>
+        </div>
+      </div>
+
+      <!-- 하단 심층 AI 사주 연결 CTA -->
+      <div :class="['mt-6 pt-4 border-t flex flex-col sm:flex-row items-center justify-between gap-3', 'border-amber-200/60', 'dark:border-slate-800']">
+        <p :class="['text-xs', 'text-slate-600', 'dark:text-slate-400']">
+          생년월일시 전체(사주팔자 8글자)로 더 정밀한 맞춤 풀이를 원하신다면?
+        </p>
+        <NuxtLink
+          to="/saju"
+          :class="[
+            'inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs sm:text-sm font-bold transition-all shadow-xs',
+            'bg-amber-600 text-white hover:bg-amber-700',
+            'dark:bg-amber-400 dark:text-[#0F1226] dark:hover:bg-amber-300'
+          ]"
+        >
+          <span>내 생년월일로 정밀 사주 보기</span>
+          <UIcon name="i-heroicons-sparkles" class="w-4 h-4" />
+        </NuxtLink>
+      </div>
+    </div>
+
+    <!-- 데이터 누락 시 명시적 Fallback -->
+    <div v-else class="p-6 text-center text-sm pg-text-muted">
+      자료가 없음
+    </div>
+  </section>
+</template>
+

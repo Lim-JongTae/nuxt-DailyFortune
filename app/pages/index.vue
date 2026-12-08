@@ -36,13 +36,6 @@ useHead({
           price: '0',
           priceCurrency: 'KRW'
         },
-        aggregateRating: {
-          '@type': 'AggregateRating',
-          ratingValue: '4.8',
-          ratingCount: '1250',
-          bestRating: '5',
-          worstRating: '1'
-        },
         author: {
           '@type': 'Organization',
           name: 'sajuapp.co.kr',
@@ -330,6 +323,9 @@ onMounted(() => {
           </Transition>
         </div>
       </section>
+
+      <!-- 3-1. 12지신 오늘의 띠별 운세 바둑판 (생년월일 입력 없이 원클릭 · AI 미사용 내부 사주 엔진) -->
+      <ZodiacFortuneGrid />
 
       <!-- 4. REPUTABLE EDITORIAL ARTICLES: 추천 정통 역학 칼럼 섹션 (AdSense 고품질 텍스트 미디어 보강) -->
       <section v-reveal class="space-y-6">

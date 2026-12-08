@@ -1,21 +1,25 @@
-import { defineEventHandler, getCookie, setCookie, getHeader, getRequestIP, setHeader } from 'h3'
+import { defineEventHandler, getHeader, getRequestIP, setHeader } from 'h3'
 import prisma from '../../utils/prisma'
 import { recordDailyVisit } from '../../utils/stats'
 
 // 검색 로봇 및 크롤러 User-Agent 패턴
 const BOT_USER_AGENTS = /bot|spider|crawl|slurp|google|bing|yeti|daumoa|semrush|ahrefs|facebookexternalhit|twitterbot|pinterest|curl|wget|python|postman|lighthouse/i
 
-// 최근 5초 이내 방문 카운트가 집계된 클라이언트 IP 캐시 (SSR 동시 요청 및 연쇄 호출 방어)
+// 최근 5초 이내 동일 IP 동시 요청 방어 캐시 (SSR/컴포넌트 동시 호출 중복 방어)
 const recentVisits = new Map<string, number>()
 
-export default defineEventHandler(async (event) => {
-  try {
-    // 캐시 방지 헤더 설정 (자정 00:00 갱신 수치 실시간 보장)
-    setHeader(event, 'cache-control', 'no-store, no-cache, must-revalidate')
+// IP 중복 카운트 차단 기간 (2시간)
+const IP_DEDUP_WINDOW_MS = 2 * 60 * 60 * 1000
+const VISIT_RATE_LIMIT_TYPE = 'visit'
 
-    const nowUtc = Date.now()
-    const kstOffset = 9 * 60 * 60 * 1000 // KST UTC+9
-    const todayKstStr = new Date(nowUtc + kstOffset).toISOString().split('T')[0] || ''
+export default defineEventHandler(async (event) => {
+  const nowUtc = Date.now()
+  const kstOffset = 9 * 60 * 60 * 1000 // KST UTC+9
+  const todayKstStr = new Date(nowUtc + kstOffset).toISOString().split('T')[0] || ''
+
+  try {
+    // 캐시 방지 헤더 설정 (자정 00:00 갱신 수치 및 DB 실시간 값 보장)
+    setHeader(event, 'cache-control', 'no-store, no-cache, must-revalidate')
 
     const userAgent = getHeader(event, 'user-agent') || ''
     const isBot = BOT_USER_AGENTS.test(userAgent)
@@ -37,19 +41,26 @@ export default defineEventHandler(async (event) => {
         await recordDailyVisit(false)
       }
 
+      if (!stats) {
+        return {
+          success: false,
+          error: '자료가 없음',
+          todayDate: todayKstStr
+        }
+      }
+
       return {
         success: true,
-        todayViews: stats?.todayViews ?? 0,
-        totalViews: stats?.totalViews ?? 0,
-        todayDate: stats?.todayDate ?? todayKstStr
+        todayViews: stats.todayViews,
+        totalViews: stats.totalViews,
+        todayDate: stats.todayDate
       }
     }
 
-    // 2. 최근 5초 내 동일 IP 연속 요청 체크 (SSR 및 컴포넌트 동시 렌더링 중복 방어)
+    // 2. 클라이언트 IP 추출 및 5초 내 동시 버스트 요청 방어
     const clientIp = getRequestIP(event, { xForwardedFor: true }) || 'unknown'
     const now = Date.now()
 
-    // 5초 지난 캐시 정리
     if (recentVisits.size > 500) {
       for (const [key, timestamp] of recentVisits.entries()) {
         if (now - timestamp > 5000) {
@@ -61,13 +72,21 @@ export default defineEventHandler(async (event) => {
     const lastVisitTime = recentVisits.get(clientIp)
     const isBurstDuplicate = !!(lastVisitTime && now - lastVisitTime < 5000)
 
-    // 중복 카운트 방지 쿠키 확인 (저장된 날짜 string)
-    const cookieName = 'fortune_visited_today'
-    const visitedDateCookie = getCookie(event, cookieName)
-    // 오늘 첫 방문 여부 (쿠키가 없거나 오늘 KST 날짜와 다르고, 5초 내 동시 요청이 아닐 때)
-    const isNewVisitToday = (!visitedDateCookie || visitedDateCookie !== todayKstStr) && !isBurstDuplicate
+    // 3. DB(FortuneRateLimit) 기반 2시간 이내 동일 IP 접속 이력 조회
+    const twoHoursAgo = new Date(now - IP_DEDUP_WINDOW_MS)
+    const existingIpVisit = await prisma.fortuneRateLimit.findFirst({
+      where: {
+        ip: clientIp,
+        type: VISIT_RATE_LIMIT_TYPE,
+        createdAt: {
+          gte: twoHoursAgo
+        }
+      },
+      select: { id: true }
+    })
 
-    const COOKIE_MAX_AGE = 2 * 60 * 60 // 2시간 (2시간 동안 중복 카운트 방지, 이후 재방문 시 새 세션 카운트)
+    // 2시간 이내 동일 IP 기록이 없고 5초 내 동시 요청이 아닐 때만 신규 방문으로 집계
+    const isNewVisitByIp = !existingIpVisit && !isBurstDuplicate
 
     let stats = await prisma.siteStats.findUnique({
       where: { id: 1 }
@@ -84,18 +103,15 @@ export default defineEventHandler(async (event) => {
         }
       })
 
-      setCookie(event, cookieName, todayKstStr, {
-        maxAge: COOKIE_MAX_AGE,
-        path: '/'
+      await prisma.fortuneRateLimit.create({
+        data: {
+          ip: clientIp,
+          type: VISIT_RATE_LIMIT_TYPE
+        }
       })
 
       recentVisits.set(clientIp, now)
       await recordDailyVisit(true)
-
-      console.log('[Visit Stats] Initial create:', {
-        todayViews: stats.todayViews,
-        totalViews: stats.totalViews
-      })
 
       return {
         success: true,
@@ -113,28 +129,32 @@ export default defineEventHandler(async (event) => {
       stats = await prisma.siteStats.update({
         where: { id: 1 },
         data: {
-          todayViews: isNewVisitToday ? 1 : 0,
+          todayViews: isNewVisitByIp ? 1 : 0,
           todayDate: todayKstStr,
-          totalViews: isNewVisitToday ? { increment: 1 } : stats.totalViews
+          totalViews: isNewVisitByIp ? { increment: 1 } : stats.totalViews
         }
       })
 
-      if (isNewVisitToday) {
-        setCookie(event, cookieName, todayKstStr, {
-          maxAge: COOKIE_MAX_AGE,
-          path: '/'
+      if (isNewVisitByIp) {
+        await prisma.fortuneRateLimit.create({
+          data: {
+            ip: clientIp,
+            type: VISIT_RATE_LIMIT_TYPE
+          }
         })
         recentVisits.set(clientIp, now)
       }
 
-      await recordDailyVisit(isNewVisitToday)
+      await recordDailyVisit(isNewVisitByIp)
 
-      console.log('[Visit Stats] Date changed:', {
-        date: todayKstStr,
-        todayViews: stats.todayViews,
-        totalViews: stats.totalViews,
-        isNewVisitToday
-      })
+      // 24시간 지난 오래된 방문 IP 로그 정리 (비동기, 실패 무시)
+      const oneDayAgo = new Date(now - 24 * 60 * 60 * 1000)
+      prisma.fortuneRateLimit.deleteMany({
+        where: {
+          type: VISIT_RATE_LIMIT_TYPE,
+          createdAt: { lt: oneDayAgo }
+        }
+      }).catch(() => {})
 
       return {
         success: true,
@@ -144,8 +164,8 @@ export default defineEventHandler(async (event) => {
       }
     }
 
-    // 같은 날짜 && 오늘 첫 방문자 (쿠키가 없거나 어제 자 쿠키였을 경우)
-    if (isNewVisitToday) {
+    // 같은 날짜 && 2시간 이내 미방문 IP인 경우에만 카운트 증가
+    if (isNewVisitByIp) {
       stats = await prisma.siteStats.update({
         where: { id: 1 },
         data: {
@@ -154,18 +174,26 @@ export default defineEventHandler(async (event) => {
         }
       })
 
-      setCookie(event, cookieName, todayKstStr, {
-        maxAge: COOKIE_MAX_AGE,
-        path: '/'
+      await prisma.fortuneRateLimit.create({
+        data: {
+          ip: clientIp,
+          type: VISIT_RATE_LIMIT_TYPE
+        }
       })
 
       recentVisits.set(clientIp, now)
       await recordDailyVisit(true)
 
-      console.log('[Visit Stats] New visitor today:', {
-        todayViews: stats.todayViews,
-        totalViews: stats.totalViews
-      })
+      // 24시간 지난 오래된 방문 IP 로그 간헐적 정리
+      if (Math.random() < 0.1) {
+        const oneDayAgo = new Date(now - 24 * 60 * 60 * 1000)
+        prisma.fortuneRateLimit.deleteMany({
+          where: {
+            type: VISIT_RATE_LIMIT_TYPE,
+            createdAt: { lt: oneDayAgo }
+          }
+        }).catch(() => {})
+      }
     } else {
       await recordDailyVisit(false)
     }
@@ -187,8 +215,6 @@ export default defineEventHandler(async (event) => {
     if (error.code === '42P05') {
       try {
         await prisma.$disconnect()
-        console.log('[Visit Stats] Reconnecting after prepared statement error...')
-
         const stats = await prisma.siteStats.findUnique({
           where: { id: 1 }
         })
@@ -224,17 +250,11 @@ export default defineEventHandler(async (event) => {
       console.error('[Visit Stats] Fallback read failed')
     }
 
+    // DB 조회 완전 실패 시 가짜 숫자(0 등) 대신 명확한 실패 응답 반환
     return {
       success: false,
-      todayViews: 0,
-      totalViews: 0,
       todayDate: todayKstStr,
-      error: 'Failed to fetch visit stats',
-      details: process.env.NODE_ENV === 'production' ? undefined : {
-        message: error.message,
-        code: error.code,
-        name: error.name
-      }
+      error: 'Failed to fetch visit stats'
     }
   }
 })
