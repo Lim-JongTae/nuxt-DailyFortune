@@ -24,11 +24,11 @@ useHead({
         <span>☯</span>
         <span>정통 명리 12지신 일진(日辰) 분석</span>
       </div>
-      <h1 :class="['text-2xl sm:text-4xl font-serif-kr font-bold tracking-tight', 'text-slate-900', 'dark:text-[#FFDE9E]']">
+      <h1 :class="['text-xl sm:text-4xl font-serif-kr font-bold tracking-tight', 'text-slate-900', 'dark:text-[#FFDE9E]']">
         오늘의 띠별 운세 &amp; 출생연도별 풀이
       </h1>
       <p :class="['text-xs sm:text-base max-w-2xl mx-auto leading-relaxed', 'text-slate-600', 'dark:text-slate-300']">
-        매일 자정(KST) 바뀌는 오늘의 60갑자 일진을 바탕으로, 12지신의 합·충·형·파·해와 출생연도별 십신(十神) 작용을 정통 명리학 원리로 즉시 계산해 드립니다.
+        매일 바뀌는 오늘의 60갑자 일진을 바탕으로, 12지신의 합·충·형·파·해와 출생연도별 십신(十神) 작용을 정통 명리학 원리로 즉시 계산.
       </p>
     </header>
 

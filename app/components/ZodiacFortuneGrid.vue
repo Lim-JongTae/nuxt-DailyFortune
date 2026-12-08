@@ -181,7 +181,7 @@ onMounted(() => {
       <div>
         <div class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold border pg-border mb-2.5" :class="['bg-amber-500/10 text-amber-800', 'dark:bg-amber-400/10 dark:text-amber-300']">
           <span>🐾</span>
-          <span>생년월일 입력 없이 원클릭 · 정통 사주 DB 조합</span>
+          <span>생년월일 입력 없이 원클릭 · 정통 사주 조합</span>
         </div>
         <h2 :class="['text-xl sm:text-2xl font-serif-kr font-bold tracking-tight', 'text-slate-900', 'dark:text-[#FFDE9E]']">
           오늘의 띠별 운세 (12지신 바둑판)
