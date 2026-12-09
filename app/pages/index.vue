@@ -105,6 +105,12 @@ const displayTotalViews = computed(() => stats.value?.totalViews ?? null)
 // 브라우저 마운트 완료 후 괘 애니메이션 시작 제어 (SSR 미리 동작 방지)
 const isAnimated = ref(false)
 
+// 12지신 버튼 아이콘 순환 (1.5초 간격)
+const ZODIAC_EMOJIS = ['🐭', '🐮', '🐯', '🐰', '🐲', '🐍', '🐴', '🐑', '🐵', '🐔', '🐶', '🐷'] as const
+const currentZodiacEmojiIdx = ref(0)
+const currentZodiacEmoji = computed(() => ZODIAC_EMOJIS[currentZodiacEmojiIdx.value] || '🐭')
+let zodiacEmojiTimer: ReturnType<typeof setInterval> | null = null
+
 onMounted(() => {
   setTimeout(() => {
     isAnimated.value = true
@@ -139,6 +145,17 @@ onMounted(() => {
 
     requestAnimationFrame(animate)
   }, 150)
+
+  zodiacEmojiTimer = setInterval(() => {
+    currentZodiacEmojiIdx.value = (currentZodiacEmojiIdx.value + 1) % ZODIAC_EMOJIS.length
+  }, 1500)
+})
+
+onUnmounted(() => {
+  if (zodiacEmojiTimer) {
+    clearInterval(zodiacEmojiTimer)
+    zodiacEmojiTimer = null
+  }
 })
 </script>
 
@@ -244,23 +261,22 @@ onMounted(() => {
           ]"
         >
           <div class="flex items-center gap-3 sm:gap-4 min-w-0">
-            <div :class="['w-10 h-10 sm:w-12 sm:h-12 rounded-xl flex items-center justify-center text-xl sm:text-2xl border shrink-0 shadow-xs transition-transform duration-300 group-hover:scale-110', 'bg-white border-amber-300', 'dark:bg-[#11162C] dark:border-[#FFDE9E]/40']">
-              🐾
+            <div :class="['w-10 h-10 sm:w-12 sm:h-12 rounded-xl flex items-center justify-center text-xl sm:text-2xl border shrink-0 shadow-xs transition-transform duration-300 group-hover:scale-110 overflow-hidden', 'bg-white border-amber-300', 'dark:bg-[#11162C] dark:border-[#FFDE9E]/40']">
+              <Transition name="zodiac-pop" mode="out-in">
+                <span :key="currentZodiacEmojiIdx" class="inline-block animate-zodiac-float">{{ currentZodiacEmoji }}</span>
+              </Transition>
             </div>
             <div class="min-w-0 text-left">
               <div class="flex flex-wrap items-center gap-1.5 mb-0.5">
                 <span :class="['text-[10px] sm:text-[11px] font-bold px-2 py-0.5 rounded-full border leading-none', 'bg-amber-500/15 text-amber-800 border-amber-400/50', 'dark:bg-[#FFDE9E]/15 dark:text-[#FFDE9E] dark:border-[#FFDE9E]/40']">
-                  생년월일 입력 없음
-                </span>
-                <span :class="['text-[10px] sm:text-[11px] font-semibold', 'text-amber-700', 'dark:text-amber-300/90']">
-                  12지신 · 출생연도별
-                </span>
+                  띠로 보는 운세
+                </span>               
               </div>
               <div :class="['text-sm sm:text-base font-serif-kr font-bold tracking-tight truncate', 'text-slate-900', 'dark:text-[#FFDE9E]']">
-                오늘의 띠별 운세 바로 보기
+                오늘의 운세 보기
               </div>
               <p :class="['text-[11px] sm:text-xs truncate', 'text-slate-600', 'dark:text-slate-300']">
-                내 띠만 클릭하면 재물·건강·일운을 즉시 확인합니다
+                재물·건강·일운을 즉시 확인
               </p>
             </div>
           </div>
@@ -670,5 +686,34 @@ onMounted(() => {
 .fade-tab-leave-to {
   opacity: 0;
   transform: translateY(-6px);
+}
+/* 12지신 아이콘 순환 전환 및 통통 튀는 모션 */
+.zodiac-pop-enter-active,
+.zodiac-pop-leave-active {
+  transition: opacity 0.25s ease, transform 0.25s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+.zodiac-pop-enter-from {
+  opacity: 0;
+  transform: translateY(8px) scale(0.75);
+}
+.zodiac-pop-leave-to {
+  opacity: 0;
+  transform: translateY(-8px) scale(0.75);
+}
+
+@keyframes zodiac-float {
+  0%, 100% {
+    transform: translateY(0) rotate(0deg);
+  }
+  35% {
+    transform: translateY(-3px) rotate(-6deg);
+  }
+  70% {
+    transform: translateY(-1px) rotate(6deg);
+  }
+}
+
+.animate-zodiac-float {
+  animation: zodiac-float 1.5s ease-in-out infinite;
 }
 </style>
