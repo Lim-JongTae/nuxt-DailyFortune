@@ -46,7 +46,12 @@ export async function callAiModel(prompt: string, serviceType: string = 'general
   // 1. Gemini API (1순위 - gemini-3.1-flash-lite 단독/우선 호출)
   if (geminiApiKey) {
     const configuredModel = (config.geminiModel || process.env.GEMINI_MODEL || '').trim()
-    const defaultModels = ['gemini-3.1-flash-lite']
+    const defaultModels = [
+      'gemini-3.5-flash-lite',
+      'gemini-3.5-flash',
+      'gemini-3.6-flash',
+      'gemini-3.1-flash-lite'
+    ]
     const models = configuredModel
       ? [configuredModel, ...defaultModels.filter(m => m !== configuredModel)]
       : defaultModels
@@ -63,9 +68,13 @@ export async function callAiModel(prompt: string, serviceType: string = 'general
         })
 
         const response: any = await fetchWithTimeout(
-          `${endpoint}?key=${geminiApiKey}`,
+          endpoint,
           {
             method: 'POST',
+            headers: {
+              'x-goog-api-key': geminiApiKey,
+              'content-type': 'application/json'
+            },
             body: {
               contents: [{ parts: [{ text: prompt }] }],
               generationConfig: {
@@ -146,11 +155,10 @@ export async function callAiModel(prompt: string, serviceType: string = 'general
           latencyMs: elapsed
         }).catch(() => {})
 
-        // 503(서버 과부하) 또는 429(요청 제한) 발생 시 구글 인프라 전역 일시 문제이므로
-        // 지연 시간 누적으로 인한 사용자 이탈을 방지하기 위해 즉시 2순위 Claude API로 전환(Fast Failover)
-        if (is503 || is429) {
-          console.warn(`[Gemini API] ⚠️ 구글 Gemini 서버 일시 장애/제한(${statusCode}) 감지. 지연 이탈 방지를 위해 즉시 Claude API로 전환합니다.`)
-          break
+        // 503(서버 과부하), 429(요청 제한), 404 발생 시 다음 예비 Gemini 모델로 자동 폴백
+        if (is503 || is429 || is404) {
+          console.warn(`[Gemini API] ⚠️ 모델 ${model} 오류(${statusCode}) 감지. 다음 예비 Gemini 모델로 자동 전환합니다.`)
+          continue
         }
       }
     }
