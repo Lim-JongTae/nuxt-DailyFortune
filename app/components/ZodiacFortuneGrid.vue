@@ -59,11 +59,9 @@ interface ZodiacDbApiResponse {
   yearFortunes?: ZodiacDbYearFortune[]
 }
 
-const STORAGE_KEY = 'sajuapp_selected_zodiac_id'
-
-// KST 오늘 날짜 및 선택된 띠 상태 관리
+// KST 오늘 날짜 및 선택된 띠 상태 관리 (디폴트: 아무 띠도 선택되지 않음)
 const todayDateStr = ref<string>(getKstTodayDateString())
-const selectedZodiacId = ref<string>('rat')
+const selectedZodiacId = ref<string | null>(null)
 const detailSectionRef = ref<HTMLElement | null>(null)
 
 // DB 조합 API 응답 상태 (날짜+띠 키 기반 클라이언트 메모리 캐시)
@@ -147,11 +145,6 @@ const fetchZodiacDbFortune = async (signId: string) => {
 const selectZodiac = (id: string, shouldScroll = false) => {
   selectedZodiacId.value = id
   if (import.meta.client) {
-    try {
-      localStorage.setItem(STORAGE_KEY, id)
-    } catch {
-      // Ignore storage quota errors
-    }
     fetchZodiacDbFortune(id)
     if (shouldScroll && detailSectionRef.value) {
       nextTick(() => {
@@ -175,18 +168,8 @@ const getGradeBadgeClasses = (grade?: '대길' | '길' | '평온' | '신중') =>
 }
 
 onMounted(() => {
+  // 클라이언트 실제 KST 날짜만 동기화 (초기 진입 시 어떤 띠도 자동 선택하지 않음)
   todayDateStr.value = getKstTodayDateString()
-
-  try {
-    const saved = localStorage.getItem(STORAGE_KEY)
-    if (saved && allZodiacs.value.some(item => item.zodiac.id === saved)) {
-      selectedZodiacId.value = saved
-    }
-  } catch {
-    // Ignore storage access errors
-  }
-
-  fetchZodiacDbFortune(selectedZodiacId.value)
 })
 </script>
 
@@ -233,7 +216,7 @@ onMounted(() => {
     <!-- 12지신 바둑판 그리드 (모바일 3x4, 데스크톱 4x3) -->
     <div class="grid grid-cols-3 sm:grid-cols-4 gap-2.5 sm:gap-3.5 mb-7" role="tablist" aria-label="12지신 띠 선택">
       <button
-        v-for="item in allZodiacs"
+        v-for="(item, idx) in allZodiacs"
         :key="item.zodiac.id"
         type="button"
         role="tab"
@@ -257,8 +240,13 @@ onMounted(() => {
           {{ item.grade }}
         </span>
 
-        <!-- 동물 이모지 -->
-        <span class="text-2xl sm:text-3xl mb-1.5 transition-transform duration-200 group-hover:scale-110" aria-hidden="true">
+        <!-- 동물 이모지 (시차 파도타기 둥실·까딱 애니메이션 + 선택 시 통통 강조) -->
+        <span
+          class="inline-block text-2xl sm:text-3xl mb-1.5 transition-transform duration-200 group-hover:scale-115"
+          :class="selectedZodiacId === item.zodiac.id ? 'zodiac-emoji-active' : 'zodiac-emoji-idle'"
+          :style="selectedZodiacId === item.zodiac.id ? undefined : { animationDelay: `${idx * 0.25}s` }"
+          aria-hidden="true"
+        >
           {{ item.zodiac.emoji }}
         </span>
 
@@ -505,10 +493,73 @@ onMounted(() => {
         </div>
       </div>
 
-      <!-- 초기/데이터 누락 시 -->
+      <!-- 아직 띠를 선택하지 않은 초기 상태 -->
+      <div
+        v-else-if="!selectedZodiacId"
+        :class="[
+          'rounded-2xl border border-dashed p-6 sm:p-8 text-center',
+          'bg-amber-50/30 border-amber-300/70 text-slate-600',
+          'dark:bg-[#0D1224]/60 dark:border-amber-500/25 dark:text-slate-300'
+        ]"
+      >
+        <p class="text-sm sm:text-base font-serif-kr font-semibold">
+          👆 위 12지신 바둑판에서 나의 띠를 선택해 보세요.
+        </p>
+        <p :class="['mt-1 text-xs', 'text-slate-500', 'dark:text-slate-400']">
+          띠를 클릭하면 오늘의 총운과 출생연도별 재물·건강·일운이 바로 표시됩니다.
+        </p>
+      </div>
+
+      <!-- 데이터 누락 시 -->
       <div v-else class="p-6 text-center text-sm pg-text-muted">
         자료가 없음
       </div>
     </div>
   </section>
 </template>
+
+<style scoped>
+@keyframes zodiacIdleFloat {
+  0%, 100% {
+    transform: translateY(0) rotate(0deg) scale(1);
+  }
+  25% {
+    transform: translateY(-4px) rotate(-6deg) scale(1.04);
+  }
+  50% {
+    transform: translateY(0) rotate(0deg) scale(1);
+  }
+  75% {
+    transform: translateY(-3px) rotate(6deg) scale(1.03);
+  }
+}
+
+@keyframes zodiacActiveHop {
+  0%, 100% {
+    transform: translateY(0) scale(1.08);
+  }
+  40% {
+    transform: translateY(-7px) scale(1.16) rotate(-5deg);
+  }
+  70% {
+    transform: translateY(-2px) scale(1.1) rotate(5deg);
+  }
+}
+
+.zodiac-emoji-idle {
+  animation: zodiacIdleFloat 3.2s ease-in-out infinite;
+  will-change: transform;
+}
+
+.zodiac-emoji-active {
+  animation: zodiacActiveHop 1.4s ease-in-out infinite;
+  will-change: transform;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .zodiac-emoji-idle,
+  .zodiac-emoji-active {
+    animation: none;
+  }
+}
+</style>
