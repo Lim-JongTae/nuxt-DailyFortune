@@ -503,10 +503,10 @@ onMounted(() => {
         ]"
       >
         <p class="text-sm sm:text-base font-serif-kr font-semibold">
-          👆 위 12지신 바둑판에서 나의 띠를 선택해 보세요.
+          👆 나의 띠를 선택해 보세요.
         </p>
         <p :class="['mt-1 text-xs', 'text-slate-500', 'dark:text-slate-400']">
-          띠를 클릭하면 오늘의 총운과 출생연도별 재물·건강·일운이 바로 표시됩니다.
+          띠를 클릭하면 오늘의 총운과 재물·건강·일운이 표시됩니다.
         </p>
       </div>
 
