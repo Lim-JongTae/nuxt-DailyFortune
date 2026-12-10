@@ -104,9 +104,9 @@ useSeoMeta({
   ogDescription: matchDesc,
   ogType: 'website',
   ogUrl: pageUrl,
-  ogImage: `${runtimeConfig.public?.siteUrl || ''}/seo-1-edut.webp`,
+  ogImage: `${runtimeConfig.public?.siteUrl || ''}/seo-newyear-2027.jpg`,
   twitterCard: 'summary_large_image',
-  twitterImage: `${runtimeConfig.public?.siteUrl || ''}/seo-1-edut.webp`
+  twitterImage: `${runtimeConfig.public?.siteUrl || ''}/seo-newyear-2027.jpg`
 })
 
 useHead({

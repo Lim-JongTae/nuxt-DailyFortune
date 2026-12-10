@@ -8,7 +8,11 @@ useSeoMeta({
   description: '생년월일 입력 없이 내 띠를 클릭해 바로 확인하는 오늘의 띠별 운세! 쥐·소·호랑이·토끼·용·뱀·말·양·원숭이·닭·개·돼지띠 출생연도별 정통 명리학 일진 풀이를 매일 무료로 제공합니다.',
   ogTitle: '오늘의 띠별 운세 (12지신 · 출생연도별) | 사주앱',
   ogDescription: '12지신 바둑판에서 내 띠를 클릭하면 오늘의 일진과 출생연도별 십신 맞춤 운세를 즉시 확인할 수 있습니다.',
-  ogUrl: pageUrl
+  ogType: 'website',
+  ogUrl: pageUrl,
+  ogImage: `${siteUrl}/seo-newyear-2027.jpg`,
+  twitterCard: 'summary_large_image',
+  twitterImage: `${siteUrl}/seo-newyear-2027.jpg`
 })
 
 useHead({

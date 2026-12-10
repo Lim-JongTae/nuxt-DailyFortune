@@ -13,10 +13,10 @@ useSeoMeta({
   description: ichingDesc,
   ogTitle: ichingTitle,
   ogDescription: ichingDesc,
-  ogImage: `${runtimeConfig.public?.siteUrl || ''}/seo-1-edut.webp`,
+  ogImage: `${runtimeConfig.public?.siteUrl || ''}/seo-newyear-2027.jpg`,
   ogUrl: pageUrl,
   twitterCard: 'summary_large_image',
-  twitterImage: `${runtimeConfig.public?.siteUrl || ''}/seo-1-edut.webp`
+  twitterImage: `${runtimeConfig.public?.siteUrl || ''}/seo-newyear-2027.jpg`
 })
 
 useHead({
