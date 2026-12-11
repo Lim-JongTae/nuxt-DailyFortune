@@ -260,7 +260,9 @@ ${worry || "2027년 정미년 한 해의 총운과 재물, 커리어, 건강, �
 ### 3. 상반기 vs 하반기 흐름과 올해의 황금 달
 - 상·하반기 기운의 전환점과 가장 길한 달의 실천법 (1~2문장).
 ### 4. 분야별(재물·직업·애정·건강) 실전 처세 비결
-- 재물·직업·애정·건강 영역에서 정미년 한 해 동안 반드시 기억할 핵심 행동 지침 (1~2문장).`
+- 재물·직업·애정·건강 영역에서 정미년 한 해 동안 반드시 기억할 핵심 행동 지침 (1~2문장).
+
+중요: 위 JSON 코드블록만 출력하고 종료하지 마십시오. 반드시 JSON 닫는 백틱(\`\`\`) 다음 줄부터 ### 1. ~ ### 4. 마크다운 종합 분석 보고서를 최소 400자 이상 이어서 작성하십시오.`
       : `당신은 60일주론과 오행 생극제화에 정통한 고결한 역학자입니다.
 사용자의 사주 일주와 오늘 일진 정보, 고민을 바탕으로 품격 있고 정밀한 명리 보고서를 작성하십시오. 장황한 수사여구는 배제하고 군더더기 없이 명료하며 깊이 있는 언어로 조언하십시오.
 
@@ -315,7 +317,9 @@ ${worry || "오늘 하루의 종합적인 운세 흐름과 나아갈 길에 대�
 ### 2. 오늘의 십신 조화와 고민에 대한 조언
 - 오늘의 ${shipsinName} 기운과 일주 자좌 십신/12운성이 만난 시너지 및 고민에 대한 명확한 해답.
 ### 3. 실천적 처세술 및 체질적 건강 지침
-- 오늘 실천할 처세 지침 및 일주 체질에 맞는 실질적 건강 조언.`
+- 오늘 실천할 처세 지침 및 일주 체질에 맞는 실질적 건강 조언.
+
+중요: 위 JSON 코드블록만 출력하고 종료하지 마십시오. 반드시 JSON 닫는 백틱(\`\`\`) 다음 줄부터 ### 1. ~ ### 3. 마크다운 종합 분석 보고서를 최소 400자 이상 이어서 작성하십시오.`
 
     console.log(`[${requestId}] Calling AI model with prompt length: ${prompt.length}`)
     const aiStartTime = Date.now()
@@ -450,9 +454,17 @@ ${worry || "오늘 하루의 종합적인 운세 흐름과 나아갈 길에 대�
         aiInterpretation = cleaned
       }
 
+      // 모델이 마크다운 본문을 JSON 내부 필드에 넣어 보낸 경우 복구
+      if ((!aiInterpretation || aiInterpretation.length < 50) && parsedData) {
+        const embeddedReport = parsedData.report || parsedData.interpretation || parsedData.analysis || parsedData.detail || parsedData.markdown
+        if (typeof embeddedReport === 'string' && embeddedReport.trim().length >= 50) {
+          aiInterpretation = embeddedReport.trim()
+        }
+      }
+
       // 잔여 백틱 및 쉼표/마크다운 찌꺼기 완벽 정리
       aiInterpretation = aiInterpretation
-        .replace(/^```json\s*/i, '')
+        .replace(/^```(?:json|markdown|md)?\s*/i, '')
         .replace(/^```\s*/g, '')
         .replace(/```$/g, '')
         .replace(/^[\s,`]+/g, '')
