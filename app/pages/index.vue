@@ -243,7 +243,7 @@ onUnmounted(() => {
             </span>
             <span class="pg-text-soft">•</span>
             <span class="flex items-center gap-1.5">
-              <span class="pg-text-gold">✦</span> AI 총평 & 부적 조언
+              <span class="pg-text-gold">✦</span> AI 총평 & 맞춤 처세 조언
             </span>
           </div>
 
@@ -442,13 +442,14 @@ onUnmounted(() => {
         <AdsenseVerificationSection />
       </div>
 
-      <!-- 5. FOOTER STATS: 누적 방문 수 (화면 제일 아래 우측 배치) -->
+      <!-- [임시 비활성화: 구글 애드센스 승인 완료 후 주석 해제하여 재활성화]
       <footer v-reveal class="flex justify-end items-center pt-4 pb-2 border-t pg-border text-xs">
         <div class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full pg-card-inner border pg-border pg-text-muted shadow-2xs">
           <span class="w-1.5 h-1.5 rounded-full bg-amber-500/80"></span>
           <span>누적 방문 <span class="font-bold pg-text-gold">{{ isLoaded && displayTotalViews !== null ? displayTotalViews.toLocaleString() : '-' }}</span>회</span>
         </div>
       </footer>
+      -->
 
       <!-- 6. 2027 정미년 신년운세 팝업 모달 -->
       <NewYearPopupModal />

@@ -55,3 +55,9 @@ myReference/
 .agents/
 .playwright-mcp/
 scratch/
+
+# Removed Talisman Feature (AdSense Policy)
+app/pages/talisman.vue
+app/components/TalismanCanvas.vue
+app/composables/useTalisman.ts
+public/talisman/

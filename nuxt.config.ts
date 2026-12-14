@@ -185,10 +185,6 @@ export default defineNuxtConfig({
         images: [{ loc: 'https://sajuapp.co.kr/seo-1-edut.webp', title: '인연 사주궁합 대표 이미지' }]
       },
       {
-        loc: '/talisman',
-        images: [{ loc: 'https://sajuapp.co.kr/seo-1-edut.webp', title: '오늘의 맞춤 부적 대표 이미지' }]
-      },
-      {
         loc: '/privacy',
         images: [{ loc: 'https://sajuapp.co.kr/seo-1-edut.webp', title: '개인정보처리방침' }]
       },
@@ -282,7 +278,6 @@ export default defineNuxtConfig({
         '/saju',
         '/iching',
         '/match',
-        '/talisman',
         '/articles',
         '/guide',
         '/guide/saju',

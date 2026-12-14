@@ -107,21 +107,6 @@ const setFortuneMode = (mode: 'daily' | 'newyear') => {
   isNewYearMode.value = mode === 'newyear'
 }
 
-const goToTalisman = () => {
-  if (!result.value || !result.value.userSaju) {
-    toast.clear()
-    toast.add({
-      title: '✦ 사주 운세 조회 필요',
-      description: '먼저 오늘의 사주 운세를 조회하신 후 맞춤 부적을 발급받으실 수 있습니다.',
-      icon: 'i-heroicons-information-circle',
-      color: 'warning',
-      duration: 4500
-    })
-    return
-  }
-  router.push('/talisman')
-}
-
 const birthYear = ref('')
 const birthMonth = ref('')
 const birthDay = ref('')
@@ -427,14 +412,8 @@ const startSajuFortune = async () => {
 
 const deferredPrompt = ref<BeforeInstallPromptEvent | null>(null)
 const isPwaInstalled = ref(false)
-const isTalismanDownloaded = ref(false)
-
-const updateTalismanStatus = () => {
-  isTalismanDownloaded.value = store.isTalismanDownloadedToday()
-}
 
 onMounted(() => {
-  updateTalismanStatus()
   if (typeof window !== 'undefined') {
     if (window.matchMedia('(display-mode: standalone)').matches || (navigator as any).standalone) {
       isPwaInstalled.value = true
@@ -1738,43 +1717,18 @@ watch(result, (newVal) => {
           </div>
         </div>
 
-        <!-- 8. 하단 버튼 영역 (컴팩트 2열 메인 버튼 + 동적 PWA 버튼) -->
+        <!-- 8. 하단 버튼 영역 (공유 버튼 + 동적 PWA 버튼) -->
         <div class="space-y-2.5 pt-2">
-          <!-- 1행: 메인 버튼 영역 (오늘 부적 다운로드 시 부적 버튼 숨김 & 공유 버튼 반응형 확대) -->
-          <div :class="!isTalismanDownloaded ? 'grid grid-cols-2 gap-2' : 'block'">
-            <button
-              v-if="!isTalismanDownloaded"
-              type="button"
-              @click="goToTalisman"
-              :class="[
-                'py-3.5 px-3 rounded-2xl font-bold text-xs sm:text-sm transition-all shadow-lg flex items-center justify-center gap-1.5 shrink-0 cursor-pointer',
-                result && result.userSaju
-                  ? ['text-[#0F1226] bg-linear-to-r from-[#FFE5A3] via-[#E8C170] to-[#C99632] hover:brightness-110 active:scale-95 shadow-[#E8C170]/20']
-                  : ['pg-card-deep border pg-border pg-text-muted hover:border-amber-500/40 opacity-75']
-              ]"
-            >
-              <UIcon name="i-heroicons-sparkles" class="w-4 h-4" :class="result && result.userSaju ? 'text-[#0F1226]' : 'pg-text-gold'" />
-              <span>{{ isNewYearFortune ? '📜 2027 신년 수호부적 발급' : '📜 맞춤 부적 발급' }}</span>
-            </button>
-
+          <!-- 1행: 운세 결과 공유 버튼 -->
+          <div class="block">
             <button
               type="button"
-              :class="[
-                'py-3.5 px-3 rounded-2xl font-bold text-xs sm:text-sm pg-card border pg-border pg-text hover:bg-amber-500/10 hover:border-amber-500/60 hover:shadow-md hover:scale-[1.01] active:scale-95 transition-all flex items-center justify-center gap-1.5 cursor-pointer',
-                !isTalismanDownloaded ? 'w-full' : 'w-full shadow-md'
-              ]"
+              class="w-full py-3.5 px-3 rounded-2xl font-bold text-xs sm:text-sm pg-card border pg-border pg-text hover:bg-amber-500/10 hover:border-amber-500/60 hover:shadow-md hover:scale-[1.01] active:scale-95 transition-all flex items-center justify-center gap-1.5 cursor-pointer shadow-md"
               @click="copyToClipboard"
             >
               <UIcon name="i-heroicons-share" class="w-4 h-4 pg-text-gold" />
               <span>💬 운세 결과 공유</span>
             </button>
-          </div>
-
-          <!-- 부적 다운로드 완료 시 서브 안내 뱃지 -->
-          <div v-if="isTalismanDownloaded" class="flex items-center justify-center px-3.5 py-2 rounded-xl pg-card-deep border pg-border text-[11px] pg-text-muted">
-            <span class="flex items-center gap-1 font-semibold">
-              <span>✨ {{ isNewYearFortune ? '2027 신년 수호부적' : '오늘 맞춤 부적' }} 저장 완료</span>
-            </span>
           </div>
 
           <!-- 12시간 경과 또는 날짜 변경 시에만 노출되는 재조회 버튼 -->
