@@ -1774,10 +1774,9 @@ watch(result, (newVal) => {
 
     </div>
 
-    <!-- [Google AdSense 인증용 정적 SEO 콘텐츠: PC 대형 화면에서 넉넉한 너비(max-w-5xl) 제공] -->
+    <!-- 사주명리 고유 가이드 섹션 (PC 대형 화면에서 넉넉한 너비(max-w-5xl) 제공) -->
     <div class="max-w-5xl mx-auto px-4 sm:px-6 pb-20">
       <SajuGuideSection />
-      <AdsenseVerificationSection />
     </div>
 
     <!-- 9. 하단 탭바 -->

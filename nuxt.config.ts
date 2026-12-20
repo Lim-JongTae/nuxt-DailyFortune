@@ -33,6 +33,7 @@ export default defineNuxtConfig({
   compatibilityDate: '2025-07-15',
   devtools: { enabled: true },
   routeRules: {
+    '/talisman': { redirect: { to: '/saju', statusCode: 301 } },
     '/guide/saju/ilju': { redirect: { to: '/guide/saju', statusCode: 301 } },
     '/ko/iching/:slug': { redirect: '/guide/iching/:slug' },
     '/ko/saju/**': { redirect: '/guide/saju' }

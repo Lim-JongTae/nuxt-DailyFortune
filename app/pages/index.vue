@@ -163,7 +163,7 @@ onUnmounted(() => {
   <div class="bg-celestial-canvas pg-text min-h-screen font-sans-kr py-10 px-4 md:px-8 transition-colors duration-300">
     <main class="max-w-6xl mx-auto space-y-12">
       <!-- 1. HERO SECTION: Celestial Harmony & Grand Title -->
-      <section v-reveal class="relative pt-6 pb-12 text-center flex flex-col items-center overflow-hidden">
+      <section class="relative pt-6 pb-12 text-center flex flex-col items-center overflow-hidden">
         <!-- Ambient Starry Grid & Rings -->
         <div class="absolute inset-0 pointer-events-none opacity-30 flex items-center justify-center">
           <div class="w-150 h-150 rounded-full border pg-border"></div>
@@ -289,7 +289,7 @@ onUnmounted(() => {
       </div>
 
       <!-- 2. THREE-WAY TAB BUTTONS (guide/index 방식) -->
-      <section v-reveal class="space-y-6">
+      <section class="space-y-6">
         <div class="flex gap-1.5 sm:gap-4 max-w-2xl mx-auto w-full">
           <button
             type="button"
@@ -380,7 +380,7 @@ onUnmounted(() => {
       </section>
 
       <!-- 4. REPUTABLE EDITORIAL ARTICLES: 추천 정통 역학 칼럼 섹션 (AdSense 고품질 텍스트 미디어 보강) -->
-      <section v-reveal class="space-y-6">
+      <section class="space-y-6">
         <div class="flex items-center justify-between pb-2 border-b pg-border">
           <div class="flex items-center gap-2">
             <UIcon name="i-heroicons-document-text" :class="['w-5 h-5', 'text-amber-600', 'dark:text-[#FFDE9E]']" />

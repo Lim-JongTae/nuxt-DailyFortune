@@ -53,7 +53,7 @@ useHead({
               <span class="text-amber-600">☯</span> 오늘의 사주명리
             </h3>
             <p :class="['text-xs sm:text-sm', 'text-slate-600', 'dark:text-slate-300']">
-              사용자의 생년월일시로 계산된 **일간(日干)**과 오늘 날짜의 **일진(日辰)**이 만드는 십신(十神) 및 오행(木·火·土·金·水)의 생극제화 조화를 미세하게 분석합니다.
+              사용자의 생년월일시로 계산된 <strong>일간(日干)</strong>과 오늘 날짜의 <strong>일진(日辰)</strong>이 만드는 십신(十神) 및 오행(木·火·土·金·水)의 생극제화 조화를 미세하게 분석합니다.
             </p>
           </div>
 
@@ -62,7 +62,7 @@ useHead({
               <span class="text-amber-600">☰</span> 오늘의 주역 비결
             </h3>
             <p :class="['text-xs sm:text-sm', 'text-slate-600', 'dark:text-slate-300']">
-              전통 3변 점대 드로우 방식으로 **하괘 ➔ 상괘 ➔ 동효(動爻)**를 도출하여 주역 64괘 중 오늘 나에게 건네는 변효의 지혜와 운세 총평을 생성합니다.
+              전통 3변 점대 드로우 방식으로 <strong>하괘 ➔ 상괘 ➔ 동효(動爻)</strong>를 도출하여 주역 64괘 중 오늘 나에게 건네는 변효의 지혜와 운세 총평을 생성합니다.
             </p>
           </div>
         </section>
@@ -124,7 +124,7 @@ useHead({
             <div class="border-l-4 border-amber-500 pl-4 py-1">
               <h4 :class="['font-bold', 'text-slate-900', 'dark:text-white']">Q. 운세는 하루에 몇 번 볼 수 있나요?</h4>
               <p :class="['mt-1', 'text-slate-600', 'dark:text-slate-400']">
-                하루의 에너지를 차분하게 마주하실 수 있도록 **매일 KST 자정(00:00)**을 기점으로 운세 조회가 자동 리셋되어, 하루 1회 정성스런 운세 분석을 제공합니다.
+                하루의 에너지를 차분하게 마주하실 수 있도록 <strong>매일 KST 자정(00:00)</strong>을 기점으로 운세 조회가 자동 리셋되어, 하루 1회 정성스런 운세 분석을 제공합니다.
               </p>
             </div>
             <div class="border-l-4 border-amber-500 pl-4 py-1">

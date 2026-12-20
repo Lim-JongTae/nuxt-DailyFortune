@@ -11,32 +11,49 @@ export default defineNuxtPlugin((nuxtApp) => {
 
   // 2. 클라이언트 환경 (IntersectionObserver 스크롤 리빌)
   const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+  const fallbackTimers = new WeakMap<HTMLElement, ReturnType<typeof setTimeout>>()
+
+  const showElement = (el: HTMLElement) => {
+    const timer = fallbackTimers.get(el)
+    if (timer) {
+      clearTimeout(timer)
+      fallbackTimers.delete(el)
+    }
+    el.classList.add('is-visible')
+    io.unobserve(el)
+  }
 
   const io = new IntersectionObserver(
     (entries) => {
       for (const e of entries) {
-        const el = e.target as HTMLElement
         if (e.isIntersecting) {
-          el.classList.add('is-visible') // 아래로 스크롤해서 들어오면 나타남
-        } else if (e.boundingClientRect.top > 0) {
-          el.classList.remove('is-visible') // 위로 스크롤해서 아래로 빠지면 사라짐
+          showElement(e.target as HTMLElement)
         }
       }
     },
-    { threshold: 0.15, rootMargin: '0px 0px -10% 0px' }
+    { threshold: 0.01, rootMargin: '0px' }
   )
 
   nuxtApp.vueApp.directive('reveal', {
     mounted(el: HTMLElement, { value }) {
       el.classList.add('reveal')
       if (value?.delay) el.style.transitionDelay = `${value.delay}ms`
-      if (reduceMotion) {
+      if (reduceMotion || el.getBoundingClientRect().top < window.innerHeight * 1.1) {
         el.classList.add('is-visible')
         return
       }
       io.observe(el)
+      const timer = setTimeout(() => {
+        showElement(el)
+      }, 1200)
+      fallbackTimers.set(el, timer)
     },
     unmounted(el: HTMLElement) {
+      const timer = fallbackTimers.get(el)
+      if (timer) {
+        clearTimeout(timer)
+        fallbackTimers.delete(el)
+      }
       io.unobserve(el)
     }
   })

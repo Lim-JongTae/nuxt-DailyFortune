@@ -1528,14 +1528,13 @@ const copyToClipboard = () => {
 
     </div>
 
-    <!-- [Google AdSense 인증용 정적 SEO 콘텐츠: PC 대형 화면에서 넉넉한 너비(max-w-5xl) 제공] -->
+    <!-- 주역 고유 가이드 섹션 (PC 대형 화면에서 넉넉한 너비(max-w-5xl) 제공) -->
     <div class="max-w-5xl mx-auto px-4 sm:px-6 pb-20">
       <!-- 역사 속 위인들의 주역 점괘 활용 사례 (신뢰도 강화 아코디언) -->
       <div class="mb-6">
         <IChingHistoryAccordion />
       </div>
       <IchingGuideSection />
-      <AdsenseVerificationSection />
     </div>
 
     <!-- 하단 탭바 -->

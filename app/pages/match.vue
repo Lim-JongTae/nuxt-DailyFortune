@@ -551,7 +551,7 @@ const displayModelName = computed(() => {
     <main class="max-w-4xl mx-auto space-y-8">
       
       <!-- 상단 헤더 섹션 -->
-      <header v-reveal class="text-center space-y-3">
+      <header class="text-center space-y-3">
         <div class="inline-flex items-center gap-2 px-4 py-1.5 rounded-full pg-card-inner border pg-border shadow-xs">
           <span class="text-rose-500 text-xs">♥</span>
           <span class="text-xs sm:text-sm font-medium pg-text-gold">정통 명리학 4대 지표 & AI 종합 리포트</span>
@@ -1149,10 +1149,9 @@ const displayModelName = computed(() => {
 
       </div>
 
-      <!-- [Google AdSense 인증용 정적 SEO 콘텐츠: PC 대형 화면에서 넉넉한 너비(max-w-5xl) 제공] -->
+      <!-- 사주궁합 고유 가이드 섹션 (PC 대형 화면에서 넉넉한 너비(max-w-5xl) 제공) -->
       <div class="max-w-5xl mx-auto px-4 sm:px-6 pb-20">
         <MatchGuideSection />
-        <AdsenseVerificationSection />
       </div>
 
     </main>
