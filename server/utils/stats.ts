@@ -65,7 +65,7 @@ export async function recordIchingView(): Promise<void> {
 
 export interface AiLogParams {
   serviceType?: string
-  provider: 'gemini' | 'claude'
+  provider: 'aiapiflow' | 'gemini' | 'claude'
   model: string
   status: 'success' | 'error'
   statusCode?: string

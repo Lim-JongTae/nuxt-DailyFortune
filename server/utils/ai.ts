@@ -10,7 +10,10 @@ export interface AiResponse {
 export async function callAiModel(prompt: string, serviceType: string = 'general'): Promise<AiResponse> {
   // useRuntimeConfig()를 사용해야 Nuxt 프로덕션에서도 환경변수가 올바르게 주입됨
   const config = useRuntimeConfig()
-  const claudeEndPoint = (config.claudeApiEndPoint || process.env.CLAUDE_API_END_POINT || 'https://api.anthropic.com').replace(/\/$/, '')
+  const aiapiflowBaseUrl = String(config.aiapiflowBaseUrl || process.env.AIAPIFLOW_BASE_URL || 'https://aiapiflow.com/v1').replace(/\/$/, '')
+  const aiapiflowApiKey = String(config.aiapiflowApiKey || process.env.AIAPIFLOW_API_KEY || '').trim()
+  const aiapiflowServiceModel = String(config.aiapiflowServiceModel || process.env.AIAPIFLOW_SERVICE_MODEL || 'claude-haiku-4-5-20251001').trim()
+  const claudeEndPoint = String(config.claudeApiEndPoint || process.env.CLAUDE_API_END_POINT || 'https://api.anthropic.com').replace(/\/$/, '')
   const claudeApiKey = config.claudeApiKey || process.env.CLAUDE_API_KEY
   const claudeModel = config.claudeModel || process.env.CLAUDE_MODEL || 'claude-haiku-4-5-20251001'
   const geminiApiKey = config.geminiApiKey || process.env.GEMINI_API_KEY
@@ -43,7 +46,124 @@ export async function callAiModel(prompt: string, serviceType: string = 'general
     return clean.length > 20
   }
 
-  // 1. Gemini API (1순위 - gemini-3.1-flash-lite 단독/우선 호출)
+  // 1. AIApiFlow API (1순위 - OpenAI 호환 게이트웨이: saju / iching / match 공통)
+  if (aiapiflowApiKey) {
+    const aiapiflowModels = [aiapiflowServiceModel, 'claude-sonnet-4-6']
+      .filter((m, idx, arr) => Boolean(m) && arr.indexOf(m) === idx)
+
+    for (const model of aiapiflowModels) {
+      const startTime = Date.now()
+      const endpoint = `${aiapiflowBaseUrl}/chat/completions`
+      try {
+        console.log('[AIApiFlow API] Request starting:', {
+          endpoint,
+          model,
+          maxTokens,
+          promptLength: prompt.length,
+          timeout
+        })
+
+        const isReasoningModel = /claude-(sonnet|opus)-5/i.test(model)
+        const requestBody: Record<string, any> = {
+          model,
+          max_tokens: maxTokens,
+          messages: [{ role: 'user', content: prompt }]
+        }
+        if (!isReasoningModel) {
+          requestBody.temperature = 0.7
+        }
+
+        const response: any = await fetchWithTimeout(
+          endpoint,
+          {
+            method: 'POST',
+            headers: {
+              Authorization: `Bearer ${aiapiflowApiKey}`,
+              'content-type': 'application/json'
+            },
+            body: requestBody
+          },
+          timeout
+        )
+
+        const elapsed = Date.now() - startTime
+        const rawContent = response?.choices?.[0]?.message?.content
+        const text = Array.isArray(rawContent)
+          ? rawContent.map((p: any) => p?.text || '').join('\n').trim()
+          : String(rawContent || '').trim()
+
+        console.log('[AIApiFlow API] Response received:', {
+          model: response?.model || model,
+          elapsed: `${elapsed}ms`,
+          textLength: text.length,
+          finishReason: response?.choices?.[0]?.finish_reason,
+          usage: response?.usage
+        })
+
+        if (isValidAiText(text)) {
+          console.log(`[AIApiFlow API] ✅ Success using model: ${model} (${elapsed}ms)`)
+          recordAiUsageLog({
+            serviceType,
+            provider: 'aiapiflow',
+            model,
+            status: 'success',
+            statusCode: '200',
+            latencyMs: elapsed
+          }).catch(() => {})
+          return { text, isAiGenerated: true, model, latencyMs: elapsed }
+        }
+
+        console.warn(`[AIApiFlow API] ⚠️ No valid text content using model: ${model}`)
+        recordAiUsageLog({
+          serviceType,
+          provider: 'aiapiflow',
+          model,
+          status: 'error',
+          statusCode: '204',
+          errorMessage: 'No valid text content generated',
+          latencyMs: elapsed
+        }).catch(() => {})
+      } catch (flowError: any) {
+        const elapsed = Date.now() - startTime
+        const errorMsg = flowError?.message || flowError?.data?.error?.message || String(flowError)
+        const statusCode = flowError?.statusCode ||
+                           flowError?.status ||
+                           flowError?.response?.status ||
+                           flowError?.data?.error?.code ||
+                           'Unknown'
+
+        const isRetryable = [429, 500, 503, 404].includes(Number(statusCode)) ||
+                            /\b(429|500|503|404)\b/.test(String(errorMsg))
+
+        console.error(`[AIApiFlow API Error] ❌ Model ${model} failed`, {
+          elapsed: `${elapsed}ms`,
+          message: errorMsg,
+          statusCode,
+          errorType: flowError?.name
+        })
+
+        recordAiUsageLog({
+          serviceType,
+          provider: 'aiapiflow',
+          model,
+          status: 'error',
+          statusCode: String(statusCode),
+          errorMessage: errorMsg,
+          latencyMs: elapsed
+        }).catch(() => {})
+
+        if (isRetryable) {
+          console.warn(`[AIApiFlow API] ⚠️ 모델 ${model} 오류(${statusCode}) 감지. 다음 예비 AIApiFlow 모델로 자동 전환합니다.`)
+          continue
+        }
+      }
+    }
+    console.warn('[AIApiFlow API] ⚠️ AIApiFlow 시도 종료. 2순위 Gemini API로 전환하여 처리합니다.')
+  } else {
+    console.warn('[AIApiFlow API] ⚠️ AIAPIFLOW_API_KEY 미설정, 2순위 Gemini API로 진행합니다.')
+  }
+
+  // 2. Gemini API (2순위 fallback)
   if (geminiApiKey) {
     const configuredModel = (config.geminiModel || process.env.GEMINI_MODEL || '').trim()
     const defaultModels = [
@@ -162,12 +282,12 @@ export async function callAiModel(prompt: string, serviceType: string = 'general
         }
       }
     }
-    console.warn('[Gemini API] ⚠️ Gemini 시도 종료. 2순위 Claude API로 전환하여 처리합니다.')
+    console.warn('[Gemini API] ⚠️ Gemini 시도 종료. 3순위 Claude API로 전환하여 처리합니다.')
   } else {
-    console.warn('[Gemini API] ⚠️ GEMINI_API_KEY 미설정, 2순위 Claude API로 진행합니다.')
+    console.warn('[Gemini API] ⚠️ GEMINI_API_KEY 미설정, 3순위 Claude API로 진행합니다.')
   }
 
-  // 2. Claude API (2순위 fallback)
+  // 3. Claude API (3순위 fallback)
   if (claudeApiKey) {
     const startTime = Date.now()
     try {

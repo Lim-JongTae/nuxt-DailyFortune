@@ -133,7 +133,11 @@ export default defineNuxtConfig({
   },
   runtimeConfig: {
     // Server-only (AI API keys) - Vercel 환경에서는 공식 API 직연결 권장 (프록시는 동적 IP 차단 가능)
+    aiapiflowBaseUrl: process.env.NUXT_AIAPIFLOW_BASE_URL || process.env.AIAPIFLOW_BASE_URL || 'https://aiapiflow.com/v1',
+    aiapiflowApiKey: process.env.NUXT_AIAPIFLOW_API_KEY || process.env.AIAPIFLOW_API_KEY || '',
+    aiapiflowServiceModel: process.env.NUXT_AIAPIFLOW_SERVICE_MODEL || process.env.AIAPIFLOW_SERVICE_MODEL || 'claude-haiku-4-5-20251001',
     geminiApiKey: process.env.NUXT_GEMINI_API_KEY || process.env.GEMINI_API_KEY || '',
+    geminiModel: process.env.NUXT_GEMINI_MODEL || process.env.GEMINI_MODEL || '',
     claudeApiKey: process.env.NUXT_CLAUDE_API_KEY || process.env.CLAUDE_API_KEY || '',
     claudeApiEndPoint: process.env.NUXT_CLAUDE_API_END_POINT || process.env.CLAUDE_API_END_POINT || 'https://api.anthropic.com',
     claudeModel: process.env.NUXT_CLAUDE_MODEL || process.env.CLAUDE_MODEL || 'claude-haiku-4-5-20251001',
