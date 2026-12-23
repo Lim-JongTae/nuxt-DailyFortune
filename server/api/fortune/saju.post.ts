@@ -1,6 +1,6 @@
 import { defineEventHandler, readBody, getCookie, setCookie, getRequestIP, createError } from 'h3'
 import prisma from '../../utils/prisma'
-import { getGanzhiOfDay, getHourBranch, getShipsin, getGanzhiOfYear } from '../../utils/saju'
+import { getGanzhiOfDay, getHourBranch, getShipsin, getGanzhiOfYear, getSajuYearByIpchun } from '../../utils/saju'
 import { recordSajuView } from '../../utils/stats'
 
 export default defineEventHandler(async (event) => {
@@ -122,7 +122,8 @@ export default defineEventHandler(async (event) => {
     const userSaju = getGanzhiOfDay(birthDate)
     const birthHourBranch = getHourBranch(birthTime)
     const birthYearNum = parseInt(birthDate.split('-')[0] || '2000', 10)
-    const userYearSaju = getGanzhiOfYear(birthYearNum)
+    const { sajuYear, isBeforeIpchun } = getSajuYearByIpchun(birthDate)
+    const userYearSaju = getGanzhiOfYear(sajuYear)
 
     // 2027 정미년(丁未年 未토) 기준 역학 분석 (삼재 및 세운 합충)
     const samjaeZodiacs = ['돼지', '토끼', '양'] // 亥卯未 삼합의 날삼재(出三災)
@@ -208,7 +209,7 @@ export default defineEventHandler(async (event) => {
 [사용자 사주 원국 정보]
 - 일주(본원): ${userSaju.fullName}일주 ${iljuData?.ganzhiHanja ? `(${iljuData.ganzhiHanja})` : ''} [육십갑자 ${iljuData?.order || ''}번]
 - 천간/지지 오행: 천간 ${iljuData?.stemElement || userSaju.stem} / 지지 ${iljuData?.branchElement || userSaju.branch}
-- 출생 연도 및 띠: ${birthYearNum}년생 ${userYearSaju.fullName}년 (${userYearSaju.zodiacName})
+- 출생 연도 및 띠: ${birthYearNum}년생 ${userYearSaju.fullName}년 (${userYearSaju.zodiacName})${isBeforeIpchun ? ` [입춘 전 출생이므로 명리학 기준 ${sajuYear}년 ${userYearSaju.fullName}년 · ${userYearSaju.animal}띠 적용]` : ''}
 - 태어난 시간: ${birthHourBranch}시
 - 일주 물상 및 본연 기질: ${iljuRaw.mulsang || iljuData?.character || '자연의 신비로운 기운을 머금은 상'}
 

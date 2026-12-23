@@ -1331,7 +1331,7 @@ async function main() {
       "shipsinSelf": "편관",
       "jijanggan": "신금(辛金, 9일) · 정화(丁火, 3일) · 무토(戊土, 18일)",
       "twelveStar": "관대",
-      "sinsal": "백호살·화개살·화고(火庫)·천문성"
+      "sinsal": "괴강살·백호살·화개살·화고(火庫)·천문성"
     }
   },
   {

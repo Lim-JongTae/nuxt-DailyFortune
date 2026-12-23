@@ -10,6 +10,7 @@ import {
   BRANCH_ELEMENT_MAP,
   getGanzhiOfDay,
   getGanzhiOfYear,
+  getSajuYearByIpchun,
   getHourBranch
 } from './saju'
 import { SAJU_ILJU_DATA } from './sajuIljuData'
@@ -173,8 +174,8 @@ export function buildPersonProfile(input: PersonSajuInput, defaultName: string =
   const birthTime = input.birthTime || '모름'
 
   const dayGz = getGanzhiOfDay(birthDate)
-  const birthYearNum = parseInt(birthDate.split('-')[0] || '2000', 10)
-  const yearGz = getGanzhiOfYear(birthYearNum)
+  const { sajuYear } = getSajuYearByIpchun(birthDate)
+  const yearGz = getGanzhiOfYear(sajuYear)
   const hourBranch = getHourBranch(birthTime)
 
   // 4주 오행 카운트 [목, 화, 토, 금, 수]
@@ -258,10 +259,17 @@ export function calculateSajuCompatibility(
     const e2 = p2.stemElemIdx
 
     if (e1 === e2) {
-      // 비견 (동일 오행)
-      stemScore = 18
-      stemRelation = `동일 오행 (${ELEM_NAMES[e1]}과 ${ELEM_NAMES[e2]}) 비견 조화`
-      stemDesc = '비슷한 시선과 사고방식을 지녀 첫 만남부터 친근한 동질감을 느낍니다.'
+      if (p1Stem === p2Stem) {
+        // 비견 (동일 천간 · 음양 같음)
+        stemScore = 18
+        stemRelation = `동일 천간 (${ELEM_NAMES[e1]} · 비견 조화)`
+        stemDesc = '같은 하늘의 기운을 나누어 가져 시선과 가치관이 닮아 첫 만남부터 깊은 동질감을 느낍니다.'
+      } else {
+        // 겁재 (동일 오행 · 음양 다름)
+        stemScore = 17
+        stemRelation = `동일 오행 (${ELEM_NAMES[e1]} · 겁재 조화)`
+        stemDesc = '같은 오행 속에서 음양이 서로 달라 동질감과 묘한 승부욕·긴장감이 함께 작용하는 관계입니다.'
+      }
     } else if ((e1 + 1) % 5 === e2 || (e2 + 1) % 5 === e1) {
       // 상생 관계 (木-火, 火-土, 土-金, 金-水, 水-木)
       stemScore = 22
@@ -286,37 +294,54 @@ export function calculateSajuCompatibility(
   const p1Branch = p1.dayBranch
   const p2Branch = p2.dayBranch
 
-  // 육합 검사
-  const liuhe = EARTHLY_LIUHE[p1Branch]
-  if (liuhe && liuhe.partner === p2Branch) {
-    branchScore = 30
-    branchType = 'liuhe'
-    branchName = liuhe.name
-    branchDesc = `${liuhe.desc} 생활 습관과 현실적 가치관이 척척 맞아떨어지는 최상의 결합입니다.`
-  } else {
-    // 삼합 검사 (두 글자가 같은 삼합 그룹에 속하는지)
-    const sanheGroup = EARTHLY_SANHE_GROUPS.find(g => g.branches.includes(p1Branch) && g.branches.includes(p2Branch))
-    if (sanheGroup) {
-      branchScore = 26
-      branchType = 'sanhe'
-      branchName = sanheGroup.name
-      branchDesc = `${sanheGroup.desc} 함께 목표를 향해 나아갈 때 강력한 시너지를 발휘합니다.`
+  // 0) 동일 지지 검사 (자형 vs 일반 비화 — 삼합 오판 방지)
+  if (p1Branch === p2Branch) {
+    if (['진', '오', '유', '해'].includes(p1Branch)) {
+      branchScore = 15
+      branchType = 'normal'
+      branchName = `${p1Branch}${p2Branch} 자형(自刑)`
+      branchDesc = '같은 지지가 겹쳐 서로를 강하게 자극할 수 있는 자형(自刑) 관계입니다. 자존심을 세우기보다 한 걸음 물러서서 여유를 나눌 때 안정됩니다.'
     } else {
-      // 칠충 검사
-      const chong = EARTHLY_CHONG[p1Branch]
-      if (chong && chong.partner === p2Branch) {
-        branchScore = 11
-        branchType = 'chong'
-        branchName = chong.name
-        branchDesc = `${chong.desc} 부딪힘을 두려워하기보다 솔직하고 담백한 대화로 풀어가야 합니다.`
+      branchScore = 22
+      branchType = 'normal'
+      branchName = '동일 일지(比和) 조화'
+      branchDesc = '같은 일지 기운을 공유해 생활 리듬과 현실 감각이 자연스럽게 통하는 편안한 관계입니다.'
+    }
+  } else {
+    // 1) 육합 검사
+    const liuhe = EARTHLY_LIUHE[p1Branch]
+    if (liuhe && liuhe.partner === p2Branch) {
+      branchScore = 30
+      branchType = 'liuhe'
+      branchName = liuhe.name
+      branchDesc = `${liuhe.desc} 생활 습관과 현실적 가치관이 척척 맞아떨어지는 최상의 결합입니다.`
+    } else {
+      // 2) 삼합 검사 (서로 다른 두 글자가 같은 삼합 그룹에 속하는지)
+      const sanheGroup = EARTHLY_SANHE_GROUPS.find(
+        g => p1Branch !== p2Branch && g.branches.includes(p1Branch) && g.branches.includes(p2Branch)
+      )
+      if (sanheGroup) {
+        branchScore = 26
+        branchType = 'sanhe'
+        branchName = sanheGroup.name
+        branchDesc = `${sanheGroup.desc} 함께 목표를 향해 나아갈 때 강력한 시너지를 발휘합니다.`
       } else {
-        // 원진 검사
-        const yz = EARTHLY_YUANZHEN[p1Branch]
-        if (yz && yz.partner === p2Branch) {
-          branchScore = 14
-          branchType = 'yuanzhen'
-          branchName = yz.name
-          branchDesc = `${yz.desc} 속으로 쌓아두지 않고 작은 감정도 투명하게 나누는 태도가 복을 부릅니다.`
+        // 3) 칠충 검사
+        const chong = EARTHLY_CHONG[p1Branch]
+        if (chong && chong.partner === p2Branch) {
+          branchScore = 11
+          branchType = 'chong'
+          branchName = chong.name
+          branchDesc = `${chong.desc} 부딪힘을 두려워하기보다 솔직하고 담백한 대화로 풀어가야 합니다.`
+        } else {
+          // 4) 원진 검사
+          const yz = EARTHLY_YUANZHEN[p1Branch]
+          if (yz && yz.partner === p2Branch) {
+            branchScore = 14
+            branchType = 'yuanzhen'
+            branchName = yz.name
+            branchDesc = `${yz.desc} 속으로 쌓아두지 않고 작은 감정도 투명하게 나누는 태도가 복을 부릅니다.`
+          }
         }
       }
     }

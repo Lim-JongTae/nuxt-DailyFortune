@@ -167,6 +167,7 @@ onMounted(() => {
                 </div>
               </div>
             </div>
+            <p class="mt-2 text-[11px] pg-text-muted text-right">※ 오늘 일진(천간·지지) 기준 간이 계산</p>
           </div>
 
           <!-- 오늘의 일진 오행 조화 동적 1줄 문구 -->

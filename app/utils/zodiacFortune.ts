@@ -68,11 +68,12 @@ const SAMHAB_GROUPS: number[][] = [
   [11, 3, 7]   // 해묘미 (목국)
 ]
 
-// 형(刑) 쌍
+// 형(刑) 쌍 (인사신 삼형, 축술미 삼형, 자묘형, 진진·오오·유유·해해 자형)
 const HYUNG_PAIRS: [number, number][] = [
   [2, 5], [5, 8], [2, 8],   // 인사신 삼형
   [1, 10], [10, 7], [1, 7], // 축술미 삼형
-  [0, 3]                    // 자묘형
+  [0, 3],                   // 자묘형
+  [4, 4], [6, 6], [9, 9], [11, 11] // 자형 (진진·오오·유유·해해)
 ]
 
 // 파(破) 쌍
@@ -194,7 +195,7 @@ export function calculateZodiacDailyFortune(
     const shipsinKey = getTenGodName(yg.stemIdx, todayGanzhi.stemIdx)
     const guidance = SHIPSIN_YEAR_GUIDANCE[shipsinKey] || SHIPSIN_YEAR_GUIDANCE['비견']!
 
-    const msgIdx = (todayGanzhi.branchIdx + idx) % guidance.messages.length
+    const msgIdx = (todayGanzhi.branchIdx + zodiac.branchIdx + idx) % guidance.messages.length
     const message = guidance.messages[msgIdx] || guidance.messages[0]!
 
     return {

@@ -20,9 +20,9 @@ export interface TodaySajuSummary {
   ganzhi: string;                 // 오늘 일진 (예: 계축)
   todayDateStr: string;           // KST 날짜 (YYYY-MM-DD)
   ganzhiResult: GanzhiResult;     // 상세 간지 데이터
-  elementBadge: string;           // 상단 배지 문구 (예: 계축 · 水土 조화)
+  elementBadge: string;           // 상단 배지 문구 (예: 계축 · 水土 상극 조율)
   todayElementSentence: string;   // 오행 기운 설명 문장
-  elementRatios: number[];        // 오행 5대 비율 [木%, 火%, 土%, 金%, 水%]
+  elementRatios: number[];        // 오행 5대 비율 [木%, 火%, 土%, 金%, 水%] (일진 천간·지지 기준 간이 계산, 항상 합계 100)
 }
 
 // 4. 성능 최적화: 최상단 모듈 스코프에 정적 상수 선언 (Allocation 제거)
@@ -50,11 +50,11 @@ export const BRANCH_ELEMENT_NAMES: readonly string[] = [
 
 // 오행별 명사, 특성, 동작 매핑
 export const ELEMENT_ATTRS = [
-  { name: '나무', trait: '유연함과 푸른 생명력', action: '새로운 기운을 뻗어내는 날' },
-  { name: '불', trait: '뜨거운 열정과 밝은 빛', action: '환하게 세상을 밝히는 날' },
-  { name: '대지', trait: '든든한 포용력과 안정감', action: '중심을 굳건히 잡아주는 날' },
+  { name: '나무', trait: '유연함·푸른 생명력', action: '새로운 기운을 뻗어내는 날' },
+  { name: '불', trait: '뜨거운 열정·밝은 빛', action: '환하게 세상을 밝히는 날' },
+  { name: '대지', trait: '든든한 포용력·안정감', action: '중심을 굳건히 잡아주는 날' },
   { name: '바위', trait: '단단한 결단력', action: '알찬 결실을 이뤄내는 날' },
-  { name: '샘물', trait: '깊은 지혜와 유유함', action: '지혜롭게 흘러가는 날' }
+  { name: '샘물', trait: '깊은 지혜·유유함', action: '지혜롭게 흘러가는 날' }
 ] as const;
 
 /**
@@ -145,6 +145,65 @@ export function getHourBranch(hourStr: string | null | undefined): string {
 }
 
 /**
+ * Jean Meeus 태양 황경 계산 기반 특정 연도 KST 입춘(立春, 태양 황경 315°) 일자 산출
+ */
+function calcSolarLongitudeDeg(jd: number): number {
+  const T = (jd - 2451545.0) / 36525.0;
+  const L0 = ((280.46646 + 36000.76983 * T + 0.0003032 * T * T) % 360 + 360) % 360;
+  const M = ((357.52911 + 35999.05029 * T - 0.0001537 * T * T) % 360 + 360) % 360;
+  const mRad = (M * Math.PI) / 180;
+  const C =
+    (1.914602 - 0.004817 * T - 0.000014 * T * T) * Math.sin(mRad) +
+    (0.019993 - 0.000101 * T) * Math.sin(2 * mRad) +
+    0.000289 * Math.sin(3 * mRad);
+  const trueLon = L0 + C;
+  const omega = 125.04 - 1934.136 * T;
+  return ((trueLon - 0.00569 - 0.00478 * Math.sin((omega * Math.PI) / 180)) % 360 + 360) % 360;
+}
+
+function getIpchunKstDate(year: number): { month: number; day: number } {
+  let lo = Date.UTC(year, 1, 1, 0, 0, 0) / 86400000 + 2440587.5;
+  let hi = lo + 6;
+  for (let i = 0; i < 40; i++) {
+    const mid = (lo + hi) / 2;
+    const lon = calcSolarLongitudeDeg(mid);
+    if (lon < 315 && lon > 270) lo = mid;
+    else hi = mid;
+  }
+  const utcMs = ((lo + hi) / 2 - 2440587.5) * 86400000;
+  const kst = new Date(utcMs + 9 * 3600000);
+  return { month: kst.getUTCMonth() + 1, day: kst.getUTCDate() };
+}
+
+/**
+ * 생년월일(YYYY-MM-DD)과 입춘(立春) 경계를 비교해 명리학적 연도(세운/띠 기준)를 산출합니다.
+ * 1월~2월 초 입춘 이전 출생자는 전년도 간지와 띠를 따릅니다.
+ */
+export function getSajuYearByIpchun(birthDate: string): {
+  sajuYear: number;
+  calendarYear: number;
+  isBeforeIpchun: boolean;
+} {
+  const parts = (birthDate || '').trim().split('-');
+  const y = parseInt(parts[0] || '', 10);
+  const m = parseInt(parts[1] || '', 10);
+  const d = parseInt(parts[2] || '', 10);
+  const fallbackYear = new Date().getFullYear();
+
+  if (isNaN(y) || isNaN(m) || isNaN(d) || y < 1) {
+    return { sajuYear: fallbackYear, calendarYear: fallbackYear, isBeforeIpchun: false };
+  }
+
+  const ipchun = getIpchunKstDate(y);
+  const isBeforeIpchun = m < ipchun.month || (m === ipchun.month && d < ipchun.day);
+  return {
+    sajuYear: isBeforeIpchun ? y - 1 : y,
+    calendarYear: y,
+    isBeforeIpchun
+  };
+}
+
+/**
  * 특정 연도(YYYY)의 연주(년주) 및 12지신 띠를 계산합니다.
  */
 export function getGanzhiOfYear(year: number): GanzhiResult & { animal: string; zodiacName: string } {
@@ -180,7 +239,10 @@ export function getGanzhiOfYear(year: number): GanzhiResult & { animal: string; 
 }
 
 /**
- * 오늘 일진 기반 오행 5대 비율, 뱃지, 설명 문장을 통합하여 단일 제공합니다. (6번 비율 정밀 보정)
+ * 오늘 일진 기반 오행 5대 비율, 뱃지, 설명 문장을 통합하여 단일 제공합니다.
+ * - elementRatios 순서: [木, 火, 土, 金, 水] (일진 천간·지지 기준 간이 계산; 지장간·월령·음양 미반영)
+ * - 원점수 합계가 항상 100이 되도록 가중치를 설계해 반올림 오차(99%)를 원천 차단합니다:
+ *   비화(동일 오행 +50 -> 60/10/10/10/10), 상생(+20/+20, 생 받는 쪽 +10 -> 40/30/10/10/10), 상극(+25/+25 -> 35/35/10/10/10)
  */
 export function getTodaySajuSummary(dateStr?: string): TodaySajuSummary {
   const todayDateStr = dateStr || getKstTodayDateString();
@@ -201,28 +263,30 @@ export function getTodaySajuSummary(dateStr?: string): TodaySajuSummary {
     todayElementSentence = `${ganzhi}일 · ${stemAttr.name}의 ${stemAttr.trait}이(가) 배가되어 ${stemAttr.action}`;
     elementBadge = `${ganzhi} · ${ELEM_NAMES[s]} 기운 왕성`;
   } else {
+    const isSangsaeng = (s + 1) % 5 === b || (b + 1) % 5 === s;
     todayElementSentence = `${stemAttr.name}의 ${stemAttr.trait}이(가) ${branchAttr.name}의 ${branchAttr.trait}과(와) 만나 ${branchAttr.action}`;
-    elementBadge = `${ganzhi} · ${ELEM_NAMES[s]}${ELEM_NAMES[b]} 상생 조화`;
+    elementBadge = isSangsaeng
+      ? `${ganzhi} · ${ELEM_NAMES[s]}${ELEM_NAMES[b]} 상생 조화`
+      : `${ganzhi} · ${ELEM_NAMES[s]}${ELEM_NAMES[b]} 상극 조율`;
   }
 
-  // 6번 보완: 5대 오행 비율 정산 (s === b 일 때와 상생 상극 정밀 분기 처리)
+  // 일진 천간·지지 기준 간이 계산: 원점수 합계 항상 100 ([木, 火, 土, 金, 水])
   const ratios = [10, 10, 10, 10, 10];
   if (s === b) {
-    // 동일 오행 기운 중첩 가중치
-    if (ratios[s] !== undefined) ratios[s] += 40;
-  } else {
+    if (ratios[s] !== undefined) ratios[s] += 50;
+  } else if ((s + 1) % 5 === b) {
     if (ratios[s] !== undefined) ratios[s] += 20;
+    if (ratios[b] !== undefined) ratios[b] += 30;
+  } else if ((b + 1) % 5 === s) {
+    if (ratios[s] !== undefined) ratios[s] += 30;
     if (ratios[b] !== undefined) ratios[b] += 20;
-
-    if ((s + 1) % 5 === b) {
-      if (ratios[b] !== undefined) ratios[b] += 10;
-    } else if ((b + 1) % 5 === s) {
-      if (ratios[s] !== undefined) ratios[s] += 10;
-    }
+  } else {
+    // 상극: 극하는 쪽과 당하는 쪽이 팽팽히 균형을 이루도록 +25 / +25 배정 (35/35/10/10/10)
+    if (ratios[s] !== undefined) ratios[s] += 25;
+    if (ratios[b] !== undefined) ratios[b] += 25;
   }
 
-  const sum = ratios.reduce((acc, cur) => acc + cur, 0);
-  const elementRatios = ratios.map(r => Math.round((r / (sum || 1)) * 100));
+  const elementRatios = ratios;
 
   return {
     ganzhi,
