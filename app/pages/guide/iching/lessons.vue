@@ -13,9 +13,9 @@ const pageUrl = `${runtimeConfig.public?.siteUrl || ''}/guide/iching/lessons`
 
 useSeoMeta({
   title: '주역 인생 처세 나침반 - 사업·부·사랑·직장·건강·위기 극복 64괘 실전 교훈',
-  description: '주역(周易)을 단순 점술이 아닌 3,000년 동양 최고의 의사결정학 고전으로 읽는다. 이섭대천(과감한 결단), 이유유왕(기회의 선점), 십붕지구(전문가 자문), 신언절식(건강 양생) 등 삶의 결정적 순간을 돌파하는 64괘 실전 행동 지침을 만나보세요.',
+  description: '주역(周易)을 단순 점술이 아닌 3,000년 동양 최고의 의사결정학 고전으로 읽는다. 자강불식(꾸준한 실행), 십붕지구(전문가 자문), 손상익하(상생 투자), 부다익과(겸손의 균형), 신언절식(생활 양생), 용회이명(위기 인내) 등 64괘 실전 행동 지침을 만나보세요.',
   ogTitle: '주역 인생 처세 나침반 - 사업·부·사랑·직장·건강·위기 극복 64괘 실전 교훈',
-  ogDescription: '주역(周易)을 단순 점술이 아닌 3,000년 동양 최고의 의사결정학 고전으로 읽는다. 이섭대천, 이유유왕, 십붕지구, 신언절식 등 삶의 결정적 순간을 돌파하는 실전 행동 지침.',
+  ogDescription: '주역(周易)을 단순 점술이 아닌 3,000년 동양 최고의 의사결정학 고전으로 읽는다. 자강불식, 십붕지구, 손상익하, 부다익과, 신언절식, 용회이명 등 삶의 결정적 순간을 돌파하는 64괘 실전 지혜.',
   ogImage: `${runtimeConfig.public?.siteUrl || ''}/seo-1-edut.webp`,
   ogUrl: pageUrl,
   twitterCard: 'summary_large_image'
@@ -116,16 +116,71 @@ const filteredLessons = computed(() => {
 })
 
 const selectedQuoteId = ref<number | null>(null)
+const activeQuickChip = ref<string | null>(null)
+
+interface QuickFilterChip {
+  id: string
+  label: string
+  category: string
+  keyword: string
+}
+
+const quickFilterChips: QuickFilterChip[] = [
+  { id: 'chip-biz', label: '사업 결단', category: 'business', keyword: '' },
+  { id: 'chip-wealth', label: '투자·손절', category: 'wealth', keyword: '' },
+  { id: 'chip-career', label: '이직·퇴사', category: 'career', keyword: '' },
+  { id: 'chip-love', label: '인간관계', category: 'love', keyword: '' },
+  { id: 'chip-health', label: '휴식·자기관리', category: 'health', keyword: '' },
+  { id: 'chip-resilience', label: '위기 돌파', category: 'resilience', keyword: '' },
+  { id: 'chip-mentor', label: '멘토·배움', category: 'all', keyword: '멘토' }
+]
+
+// 빠른 고민 칩 클릭
+function applyQuickChip(chip: QuickFilterChip) {
+  if (activeQuickChip.value === chip.id) {
+    activeQuickChip.value = null
+    selectedCategory.value = 'all'
+    searchKeyword.value = ''
+    selectedQuoteId.value = null
+    return
+  }
+  activeQuickChip.value = chip.id
+  selectedCategory.value = chip.category
+  searchKeyword.value = chip.keyword
+  selectedQuoteId.value = null
+}
+
+// 서괘전 대칭 짝꿍 괘 조회 (1↔2, 3↔4, ..., 63↔64)
+function getPairedLesson(hexagramId: number): IchingLessonItem | undefined {
+  const pairedId = hexagramId % 2 === 1 ? hexagramId + 1 : hexagramId - 1
+  return ichingLessonsList.find(l => l.hexagramId === pairedId)
+}
+
+function jumpToLesson(hexagramId: number) {
+  activeQuickChip.value = null
+  selectedCategory.value = 'all'
+  searchKeyword.value = ''
+  selectedQuoteId.value = hexagramId
+
+  nextTick(() => {
+    const target = document.getElementById(`lesson-hex-${hexagramId}`)
+    if (target) {
+      target.scrollIntoView({ behavior: 'smooth', block: 'start' })
+    }
+  })
+}
 
 // 카테고리 탭 변경 (탭 클릭 시 기존 검색어 초기화하여 카테고리 전체 목록 보장)
 function changeCategory(catId: string) {
   selectedCategory.value = catId
   searchKeyword.value = ''
   selectedQuoteId.value = null
+  activeQuickChip.value = null
 }
 
 // 명언 클릭 시 해당 카테고리로 필터링, 검색어 세팅 및 해당 괘 상세 위치로 화면 스크롤 이동
 function selectQuote(quote: FamousQuoteHighlight) {
+  activeQuickChip.value = null
   selectedQuoteId.value = quote.hexagramId
   selectedCategory.value = quote.category
   searchKeyword.value = quote.idiomKorean.split(' ')[0] ?? ''
@@ -303,6 +358,29 @@ function selectQuote(quote: FamousQuoteHighlight) {
           </button>
         </div>
 
+        <!-- 빠른 고민 필터 칩 -->
+        <div class="flex flex-wrap items-center gap-1.5">
+          <span class="text-[10px] font-bold pg-text-muted mr-0.5">빠른 찾기:</span>
+          <button
+            v-for="chip in quickFilterChips"
+            :key="chip.id"
+            type="button"
+            @click="applyQuickChip(chip)"
+            class="px-2.5 py-1 rounded-full text-[11px] font-semibold border transition-all cursor-pointer select-none"
+            :class="activeQuickChip === chip.id
+              ? [
+                  'bg-amber-500/20 border-amber-500 text-amber-900',
+                  'dark:bg-amber-400/20 dark:border-amber-400 dark:text-amber-200'
+                ]
+              : [
+                  'pg-card-inner pg-border pg-text-muted hover:border-amber-400/60 hover:text-amber-700',
+                  'dark:hover:text-amber-300'
+                ]"
+          >
+            #{{ chip.label }}
+          </button>
+        </div>
+
         <!-- 6대 카테고리 탭 (모든 화면에서 100% 한눈에 노출되는 줄바꿈 래핑 구조) -->
         <div class="flex flex-wrap gap-1.5 sm:gap-2">
           <button
@@ -439,13 +517,15 @@ function selectQuote(quote: FamousQuoteHighlight) {
             </p>
             <!-- 고전 원문 인용 블록 -->
             <div :class="['p-2.5 rounded-xl border pg-border flex flex-wrap items-center gap-2 text-xs font-serif-kr bg-amber-50/50', 'dark:bg-amber-950/20']">
-              <span :class="['px-2 py-0.5 rounded-md bg-amber-500/20 text-[10px] font-bold shrink-0 text-amber-800', 'dark:text-amber-300']">고전 원문</span>
+              <span :class="['px-2 py-0.5 rounded-md bg-amber-500/20 text-[10px] font-bold shrink-0 text-amber-800', 'dark:text-amber-300']">
+                고전 원문 · {{ item.originSource }}
+              </span>
               <span class="pg-text-muted italic text-[11px] sm:text-xs tracking-wide">{{ item.originQuote }}</span>
             </div>
           </div>
 
           <!-- 지금 즉시 실천할 3단계 액션 가이드 -->
-          <div class="p-4 sm:p-5 rounded-2xl border pg-border pg-card-inner mb-4">
+          <div class="p-4 sm:p-5 rounded-2xl border pg-border pg-card-inner mb-3.5">
             <h4 class="text-xs sm:text-sm font-bold pg-text-gold mb-3 flex items-center gap-1.5">
               <UIcon name="i-heroicons-check-circle" class="w-4 h-4 text-amber-500" />
               <span>지금 즉시 실천할 3단계 행동 수칙</span>
@@ -467,9 +547,24 @@ function selectQuote(quote: FamousQuoteHighlight) {
             </div>
           </div>
 
-          <!-- 카드 하단: 상세 6효사 가이드 연결 링크 -->
+          <!-- 피해야 할 함정 -->
+          <div
+            :class="[
+              'p-3 sm:p-3.5 rounded-2xl border mb-4 flex items-start gap-2 text-xs leading-relaxed',
+              'bg-rose-50/70 border-rose-200/70 text-rose-900',
+              'dark:bg-rose-950/25 dark:border-rose-900/40 dark:text-rose-200'
+            ]"
+          >
+            <UIcon name="i-heroicons-exclamation-triangle" class="w-4 h-4 shrink-0 mt-0.5" />
+            <div>
+              <span class="font-bold mr-1">피해야 할 함정:</span>
+              <span>{{ item.cautionNote }}</span>
+            </div>
+          </div>
+
+          <!-- 카드 하단: 짝꿍 괘 & 상세 6효사 가이드 연결 링크 -->
           <div class="pt-3 border-t pg-border flex flex-wrap justify-between items-center gap-2 text-xs">
-            <div class="flex flex-wrap gap-1.5">
+            <div class="flex flex-wrap items-center gap-1.5">
               <span
                 v-for="kw in item.searchKeywords.slice(0, 3)"
                 :key="kw"
@@ -482,16 +577,31 @@ function selectQuote(quote: FamousQuoteHighlight) {
               </span>
             </div>
 
-            <NuxtLink
-              :to="`/guide/iching/${item.hexagramId}`"
-              :class="[
-                'inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl border border-amber-400/40 bg-amber-500/10 hover:bg-amber-500/20 font-bold text-xs transition-all hover:translate-x-0.5 hover:shadow-xs group/btn text-amber-800',
-                'dark:text-amber-300'
-              ]"
-            >
-              <span>제{{ item.hexagramId }}괘 전체 6효사 해설</span>
-              <UIcon name="i-heroicons-chevron-right" class="w-3.5 h-3.5 group-hover/btn:translate-x-1 transition-transform" />
-            </NuxtLink>
+            <div class="flex flex-wrap items-center gap-2">
+              <button
+                v-if="getPairedLesson(item.hexagramId)"
+                type="button"
+                @click="jumpToLesson(getPairedLesson(item.hexagramId)!.hexagramId)"
+                :class="[
+                  'inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl border pg-border pg-card-inner text-[11px] font-semibold transition-all cursor-pointer text-slate-700 hover:border-amber-400/70 hover:text-amber-700',
+                  'dark:text-slate-300 dark:hover:text-amber-300'
+                ]"
+              >
+                <UIcon name="i-heroicons-arrows-right-left" class="w-3.5 h-3.5" />
+                <span>짝꿍 괘: 제{{ getPairedLesson(item.hexagramId)!.hexagramId }}괘 {{ getPairedLesson(item.hexagramId)!.hexagramNameKorean }}</span>
+              </button>
+
+              <NuxtLink
+                :to="`/guide/iching/${item.hexagramId}`"
+                :class="[
+                  'inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl border border-amber-400/40 bg-amber-500/10 hover:bg-amber-500/20 font-bold text-xs transition-all hover:translate-x-0.5 hover:shadow-xs group/btn text-amber-800',
+                  'dark:text-amber-300'
+                ]"
+              >
+                <span>제{{ item.hexagramId }}괘 전체 6효사 해설</span>
+                <UIcon name="i-heroicons-chevron-right" class="w-3.5 h-3.5 group-hover/btn:translate-x-1 transition-transform" />
+              </NuxtLink>
+            </div>
           </div>
         </article>
       </div>
@@ -513,6 +623,21 @@ function selectQuote(quote: FamousQuoteHighlight) {
           <UIcon name="i-heroicons-arrow-path" class="w-4 h-4" />
           <span>전체 교훈 목록으로 초기화</span>
         </button>
+      </div>
+
+      <!-- 인문학적 해석 안내 및 면책 고지 -->
+      <div
+        v-reveal
+        :class="[
+          'mt-8 p-4 rounded-2xl border pg-border pg-card-inner text-[11px] sm:text-xs pg-text-muted leading-relaxed flex items-start gap-2.5',
+          'bg-slate-50/70',
+          'dark:bg-slate-900/30'
+        ]"
+      >
+        <UIcon name="i-heroicons-information-circle" class="w-4 h-4 shrink-0 mt-0.5 text-amber-500" />
+        <p>
+          <strong class="pg-text">※ 안내:</strong> 본 페이지의 상황별 처세·재테크·건강 풀이는 『주역(周易)』 고전 원문의 상징을 현대 생활에 응용한 인문학적 해석이며, 의학적 진료·법률 자문·투자 권유를 대체하지 않습니다.
+        </p>
       </div>
 
       <!-- 하단 네비게이션 & 빠른 링크 -->
